@@ -56,3 +56,18 @@ def answer(cb_id, text=""):
 def updates(offset):
     r = requests.get(_url("getUpdates"), params={"offset": offset, "timeout": 0}, timeout=60).json()
     return r.get("result", [])
+
+
+def edit_caption(message_id, caption, markup=None):
+    data = {"chat_id": chat_id(), "message_id": message_id, "caption": caption[:1024],
+            "reply_markup": json.dumps(markup or {"inline_keyboard": []})}
+    return _post("editMessageCaption", data)
+
+
+def remove_buttons(message_id):
+    return _post("editMessageReplyMarkup", {"chat_id": chat_id(), "message_id": message_id,
+                                            "reply_markup": json.dumps({"inline_keyboard": []})})
+
+
+def delete(message_id):
+    return _post("deleteMessage", {"chat_id": chat_id(), "message_id": message_id})

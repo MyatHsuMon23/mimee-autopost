@@ -307,7 +307,11 @@ def draw_and_render(post, product, image_note=""):
 
 def preview(post):
     head = f"📝 {post['category'].upper()} • {when_text(post['when'])}\nID: {post['id']}\n\n"
-    tg.send_photo(OUT / f"{post['id']}.jpg", head + post["caption"], tg.post_buttons(post["id"]))
+    if post.get("tg_message_id"):
+        tg.delete(post["tg_message_id"])
+    r = tg.send_photo(OUT / f"{post['id']}.jpg", head + post["caption"], tg.post_buttons(post["id"]))
+    post["tg_message_id"] = (r.get("result") or {}).get("message_id")
+    save_post(post)
 
 
 # ---------- weekly plan ----------
@@ -400,19 +404,25 @@ def handle(update, state):
         if not post:
             tg.answer(cq["id"], "မတွေ့ပါ")
             return
+        mid = cq["message"]["message_id"]
+        if post.get("status") not in ("pending",):
+            tg.answer(cq["id"], "ဒီ post ကို ဆုံးဖြတ်ပြီးသားပါ")
+            tg.remove_buttons(mid)
+            return
         if act == "ok":
             post["status"] = "approved"
             save_post(post)
             tg.answer(cq["id"], "Approved ✅")
-            tg.send(f"✅ Approved – {when_text(post['when'])} မှာ Facebook ပေါ် တင်ပါမယ် (ID {pid})")
+            tg.edit_caption(mid, f"✅ APPROVED – {when_text(post['when'])} မှာ Facebook ပေါ် တင်ပါမယ်\nID: {pid}\n\n" + post["caption"])
         elif act == "no":
             post["status"] = "rejected"
             save_post(post)
             tg.answer(cq["id"], "Rejected")
-            tg.send(f"❌ Rejected (ID {pid})")
+            tg.delete(mid)
         elif act == "rv":
             state["awaiting_revision"] = pid
             tg.answer(cq["id"])
+            tg.edit_caption(mid, f"✏️ ပြင်နေဆဲ (ပုံအသစ် ပို့ပေးပါမယ်)\nID: {pid}\n\n" + post["caption"])
             tg.send(f"✏️ ဘာပြင်ချင်လဲ ရေးပို့ပေးပါ (ID {pid})\nဥပမာ – ခေါင်းစဉ်ကို ပိုတိုစေချင်တယ် / ကြောင်ကို Luna ပြောင်းပါ / ကြောင်က အိပ်နေတဲ့ပုံ လုပ်ပါ")
         return
     msg = update.get("message") or {}
@@ -455,12 +465,10 @@ def handle(update, state):
     make_post(req["category"], t.isoformat(), req.get("product"), req.get("discount"), extra=req.get("details") or text)
 
 
-def publish_due():
+def publish_one(post):
     url = os.environ.get("MAKE_FB_URL", "").strip()
     repo = os.environ.get("GITHUB_REPOSITORY", "")
-    for post in all_posts():
-        if post.get("status") != "approved" or dt.datetime.fromisoformat(post["when"]) > now():
-            continue
+    if True:
         img = f"https://raw.githubusercontent.com/{repo}/main/{post['image']}"
         try:
             r = requests.post(url, json={"key": os.environ.get("MAKE_KEY", ""), "image_url": img,
@@ -475,6 +483,29 @@ def publish_due():
         save_post(post)
 
 
+def publish_due(min_late=0):
+    for post in all_posts():
+        if post.get("status") == "approved" and dt.datetime.fromisoformat(post["when"]) <= now() - dt.timedelta(minutes=min_late):
+            publish_one(post)
+
+
+def publish_on_time():
+    """Runs ~35 min before each hour: waits and posts approved posts exactly on their minute."""
+    import time
+    publish_due()
+    soon = sorted((p for p in all_posts() if p.get("status") == "approved"
+                   and now() < dt.datetime.fromisoformat(p["when"]) <= now() + dt.timedelta(minutes=75)),
+                  key=lambda p: p["when"])
+    for post in soon:
+        wait = (dt.datetime.fromisoformat(post["when"]) - now()).total_seconds()
+        print(f"waiting {int(wait)}s for post {post['id']}")
+        if wait > 0:
+            time.sleep(wait)
+        post = get_post(post["id"])
+        if post and post.get("status") == "approved":
+            publish_one(post)
+
+
 def poll():
     state = load_json(DATA / "state.json", {"tg_offset": 0})
     for u in tg.updates(state.get("tg_offset", 0)):
@@ -487,7 +518,7 @@ def poll():
             tg.send(f"⚠️ အမှားတစ်ခု ဖြစ်သွားပါတယ်: {str(e)[:200]}")
         save_json(DATA / "state.json", state)
     if tg.chat_id():
-        publish_due()
+        publish_due(min_late=20)  # normally the on-time publisher posts; this is only a safety net
 
 
 def demo():
@@ -521,4 +552,4 @@ def demo():
 
 
 if __name__ == "__main__":
-    {"plan": plan, "poll": poll, "demo": demo}[sys.argv[1]]()
+    {"plan": plan, "poll": poll, "demo": demo, "publish": publish_on_time}[sys.argv[1]]()
