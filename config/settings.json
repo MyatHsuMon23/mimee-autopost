@@ -24,17 +24,7 @@
   [
    "product",
    "education",
-   "cute"
-  ],
-  [
-   "product",
-   "education",
    "meme"
-  ],
-  [
-   "product",
-   "education",
-   "cute"
   ]
  ],
  "gemini_model": "gemini-3.5-flash-lite",
