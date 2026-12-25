@@ -11,6 +11,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 STYLE = {
     "product": "cosy bright living room with a smooth WARM painted wall (cream, soft peach or soft butter-yellow; NOT blue, NOT grey), plants and window light. The top 28% of the image is ONLY that empty plain wall (headline goes there). The cat is LARGE and the main subject: it fills the CENTRE of the picture, its face clearly visible at about 40-45% of the image height, body down to the bottom edge, roughly between 30% and 70% of the width. Keep the left 28% and the right 30% (from the middle down) simple (facts and the real product bag are added there).",
+    "product_lb": "cosy bright living room with a smooth WARM painted wall (cream, soft peach or soft butter-yellow; NOT blue, NOT grey), plants and window light. The top 28% of the image is ONLY that empty plain wall. The cat is LARGE and the main subject in the CENTRE, its face clearly visible at about 40-45% of the image height. Keep the left 30% and the right 28% (from the middle down) simple (the bag goes on the left, facts on the right).",
+    "product_lc": "cosy bright room with a smooth WARM painted wall (cream, peach or butter-yellow; NOT blue, NOT grey). The top 45% of the image is ONLY empty plain wall (title and a row of facts go there). The cat is in the LOWER LEFT and centre, lying or sitting happily, face clearly visible at about 62% of the image height. Keep the lower right 35% simple (the bag goes there).",
     "sale": "cheerful bright room with a smooth sunny-yellow or orange painted wall and a few confetti pieces near the edges. The top 40% is ONLY empty plain wall. Cat in the LOWER LEFT. Keep the lower right 45% free and simple (bag and prices go there).",
     "education": "airy bright room with a smooth light sky-blue painted wall, plants and soft window light. The top 30% is ONLY empty plain wall (title goes there). The whole cat is inside the RIGHT 40% of the image, lower 60%. The LEFT 55% below the title must contain NO part of the cat (tips go there).",
     "new_arrival": "bright room with a smooth soft lavender painted wall and plants. The top 35% is ONLY empty plain wall. Cat on the RIGHT side, from the middle down. Keep the left 50% simple (product info goes there).",
@@ -93,12 +95,12 @@ def draw_scene(category, character, char_desc, pose, settings, out_path, note=""
     prompt = (f"The reference image is a character sheet of ONE specific cat named {character}. Draw exactly this same cat: "
               f"{char_desc}. Match the reference exactly: same body shape and size, fur length, colours, markings, face shape, eye colour and collar. "
               f"Do not make the cat fluffier, rounder or a different breed. Eyes as a real cat would have them in this moment: open, half-closed, a slow blink or closed when content or asleep; natural, not posed or staring. "
-              f"Only this one cat, no other animals. Pose: {pose}. Scene: {STYLE.get(category, STYLE['cute'])} "
+              f"Only this one cat, no other animals. Pose: {pose}. Scene: {STYLE.get(category, STYLE.get(category.split('_')[0], STYLE['cute']))} "
               f"{REALISM} {RULES} {note}")
     if character == "MemeCat":
         prompt = (f"Funny viral cat meme photo, totally original (not a copy of any existing meme or photo). "
                   f"A real-looking cat of any common breed with a hilarious, very expressive face: {pose}. "
-                  f"Photorealistic, like a smartphone photo, bright colours. Scene: {STYLE.get(category, STYLE['cute'])} "
+                  f"Photorealistic, like a smartphone photo, bright colours. Scene: {STYLE.get(category, STYLE.get(category.split('_')[0], STYLE['cute']))} "
                   f"No text, letters, logos or watermarks. Keep the top-left corner plain. Only one cat. {note}")
     sheet = ROOT / "assets" / "characters" / f"{character}.jpg"
     models = [settings["image_model"]] + [m for m in settings.get("image_model_fallbacks", []) if m != settings["image_model"]]

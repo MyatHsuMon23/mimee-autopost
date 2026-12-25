@@ -73,7 +73,18 @@ h1{top:170px} .spark{top:200px}
 .bag div{display:none}
 .pack{right:250px;top:860px}
 .head{font-family:"Waso","NotoLatinBold","Noto Sans Myanmar"}
-</style></head><body>
+/* layout B: mirrored (bag left, facts right) */
+.lb .ben{left:auto;right:30px}
+.lb .bag{right:auto;left:40px}
+.lb .pack{right:auto;left:40px}
+/* layout C: facts as a row under the subtitle, bag big at bottom right */
+.lc .ben{top:500px;left:20px;right:20px;display:flex;justify-content:center;gap:10px}
+.lc .b{flex-direction:column;text-align:center;margin:0;gap:8px;width:330px}
+.lc .b .ic{flex:0 0 84px;width:84px;height:84px;border-width:4px} .lc .b .ic svg{width:44px}
+.lc .b .t b{font-size:28px;white-space:normal} .lc .b .t > span{font-size:24px;white-space:normal}
+.lc .bag{top:640px;width:250px}
+.lc .pack{top:860px;right:250px;width:160px;height:160px}
+</style></head><body class="{{LAYOUT}}">
 <img class="bgimg" src="{{SCENE_IMG}}"><div class="warm"></div><div class="veil"></div>
 <div class="fp" style="left:210px;top:60px;width:40px;transform:rotate(-20deg)"><svg viewBox="0 0 64 64"><ellipse cx="32" cy="43" rx="14" ry="12"/><ellipse cx="14" cy="27" rx="6" ry="8" transform="rotate(-15 14 27)"/><ellipse cx="26" cy="16" rx="6" ry="8"/><ellipse cx="38" cy="16" rx="6" ry="8"/><ellipse cx="50" cy="27" rx="6" ry="8" transform="rotate(15 50 27)"/></svg></div>
 <div class="fp" style="left:280px;top:118px;width:30px;transform:rotate(10deg)"><svg viewBox="0 0 64 64"><ellipse cx="32" cy="43" rx="14" ry="12"/><ellipse cx="14" cy="27" rx="6" ry="8" transform="rotate(-15 14 27)"/><ellipse cx="26" cy="16" rx="6" ry="8"/><ellipse cx="38" cy="16" rx="6" ry="8"/><ellipse cx="50" cy="27" rx="6" ry="8" transform="rotate(15 50 27)"/></svg></div>

@@ -82,6 +82,7 @@ def build(post, product, scene_path, settings):
              BAR1=esc(settings["footer"][0]), BAR2=esc(settings["footer"][1]), CART=CART, WRAP=WRAP)
     bag = f"{A}/products/{product['bag']}" if product else ""
     if cat == "product":
+        v["LAYOUT"] = post.get("layout", "")
         v.update(HEADLINE=esc(t.get("headline")), SUBTEXT=esc(t.get("subtext")), TITLE_EN=esc(product["key"]),
                  BENEFITS="".join(f'<div class=b><div class=ic>{ICONS.get(f["icon"], ICONS["coat"])}</div><div class=t><b>{esc(f["en"])}</b><span data-t>{esc(f["mm"])}</span></div></div>' for f in product["facts"][:3]),
                  BAG_IMG=bag, BAG_LABEL="", PRICES=price_pills(sizes),

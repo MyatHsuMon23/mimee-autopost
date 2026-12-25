@@ -343,6 +343,9 @@ def make_post(category, when, product_key=None, discount=None, extra="", prices=
     post = {"id": pid, "category": category, "product": product["key"] if product else None, "when": when,
             "status": "pending", "sizes": sizes[:2], "discount": discount, "extra": extra,
             "character": pick_character(product, category), "pose": pick_pose(category)}
+    if category == "product":
+        used = [p.get("layout", "") for p in all_posts() if p.get("category") == "product"][-2:]
+        post["layout"] = min(["", "lb", "lc"], key=lambda l: (used.count(l), random.random()))
     if category == "education" and not extra:
         topics = json.loads((CFG / "education_topics.json").read_text())
         used = [p.get("edu_topic") for p in all_posts()]
@@ -364,7 +367,7 @@ def make_post(category, when, product_key=None, discount=None, extra="", prices=
 def draw_and_render(post, product, image_note=""):
     scene = OUT / f"{post['id']}_bg.jpg"
     if image_note or not scene.exists():
-        ai.draw_scene(post["category"], post["character"], CHARS.get(post["character"], {}).get("desc", ""), post["pose"],
+        ai.draw_scene(post["category"] + ("_" + post["layout"] if post.get("layout") else ""), post["character"], CHARS.get(post["character"], {}).get("desc", ""), post["pose"],
                       SETTINGS, scene, note=image_note)
     render.render(post, product, f"../out/{scene.name}", SETTINGS, OUT / f"{post['id']}.jpg")
     post["image"] = f"out/{post['id']}.jpg"
