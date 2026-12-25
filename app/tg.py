@@ -53,9 +53,14 @@ def answer(cb_id, text=""):
     _post("answerCallbackQuery", {"callback_query_id": cb_id, "text": text})
 
 
-def updates(offset):
-    r = requests.get(_url("getUpdates"), params={"offset": offset, "timeout": 0}, timeout=60).json()
-    return r.get("result", [])
+def updates(offset, wait=0):
+    """wait > 0 = long polling: Telegram answers as soon as a message or button press arrives."""
+    try:
+        r = requests.get(_url("getUpdates"), params={"offset": offset, "timeout": wait}, timeout=wait + 30).json()
+        return r.get("result", [])
+    except Exception as e:
+        print("telegram getUpdates error:", e)
+        return []
 
 
 def edit_caption(message_id, caption, markup=None):

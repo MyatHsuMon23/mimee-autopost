@@ -623,19 +623,42 @@ def publish_on_time():
             publish_one(post)
 
 
+def git_save(msg="bot update"):
+    """Save the bot's changes to GitHub right away (only inside GitHub Actions)."""
+    import subprocess
+    if not os.environ.get("GITHUB_ACTIONS"):
+        return
+    cmd = ('git config user.name "mimee-bot" && git config user.email "bot@users.noreply.github.com" && '
+           f'git add data out && (git commit -qm "{msg}" || true) && git pull -q --rebase && git push -q')
+    subprocess.run(cmd, shell=True, cwd=ROOT)
+
+
 def poll():
+    """Stay online for a while and answer Telegram instantly (long polling)."""
+    import time
+    minutes = float(os.environ.get("POLL_MINUTES", "0"))
+    end = time.time() + minutes * 60
     state = load_json(DATA / "state.json", {"tg_offset": 0})
-    for u in tg.updates(state.get("tg_offset", 0)):
-        state["tg_offset"] = u["update_id"] + 1
-        save_json(DATA / "state.json", state)
-        try:
-            handle(u, state)
-        except Exception as e:
-            traceback.print_exc()
-            tg.send(f"⚠️ အမှားတစ်ခု ဖြစ်သွားပါတယ်: {str(e)[:200]}")
-        save_json(DATA / "state.json", state)
-    if tg.chat_id():
-        publish_due(min_late=20)  # normally the on-time publisher posts; this is only a safety net
+    last_publish_check = 0
+    while True:
+        wait = 0 if minutes <= 0 else int(max(0, min(50, end - time.time())))
+        ups = tg.updates(state.get("tg_offset", 0), wait)
+        for u in ups:
+            state["tg_offset"] = u["update_id"] + 1
+            save_json(DATA / "state.json", state)
+            try:
+                handle(u, state)
+            except Exception as e:
+                traceback.print_exc()
+                tg.send(f"⚠️ အမှားတစ်ခု ဖြစ်သွားပါတယ်: {str(e)[:200]}")
+            save_json(DATA / "state.json", state)
+        if ups:
+            git_save()
+        if tg.chat_id() and time.time() - last_publish_check > 300:
+            publish_due(min_late=20)  # normally the on-time publisher posts; this is only a safety net
+            last_publish_check = time.time()
+        if time.time() >= end:
+            break
 
 
 def demo():

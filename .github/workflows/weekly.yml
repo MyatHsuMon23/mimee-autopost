@@ -3,7 +3,7 @@ on:
   schedule:
     - cron: "30 2 * * 0"   # every Sunday 09:00 Yangon time
   workflow_dispatch: {}
-concurrency: { group: mimee, cancel-in-progress: false }
+concurrency: { group: mimee-weekly, cancel-in-progress: false }
 permissions: { contents: write }
 jobs:
   plan:
