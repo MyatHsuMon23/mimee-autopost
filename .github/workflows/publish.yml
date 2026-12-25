@@ -1,7 +1,7 @@
 name: Publish on time
 on:
   schedule:
-    - cron: "55 * * * *"
+    - cron: "30 * * * *"   # 30 min before every hour; waits and posts exactly on the minute
   workflow_dispatch: {}
 concurrency: { group: mimee-publish, cancel-in-progress: false }
 permissions: { contents: write }

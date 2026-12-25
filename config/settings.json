@@ -1,5 +1,5 @@
 {
- "timezone_offset_minutes": 390,
+ "timezone_offset_minutes": 420,
  "post_slots": [
   {
    "weekday": 1,
@@ -11,10 +11,10 @@
   },
   {
    "weekday": 5,
-   "time": "20:00"
+   "time": "19:00"
   }
  ],
- "_post_slots_help": "weekday: 0=Mon 1=Tue 2=Wed 3=Thu 4=Fri 5=Sat 6=Sun (Yangon time)",
+ "_post_slots_help": "weekday: 0=Mon 1=Tue 2=Wed 3=Thu 4=Fri 5=Sat 6=Sun (Thailand time, UTC+7)",
  "week_plans": [
   [
    "product",
