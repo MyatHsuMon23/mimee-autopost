@@ -23,6 +23,8 @@ CFG = ROOT / "config"
 DATA = ROOT / "data"
 POSTS = DATA / "posts"
 OUT = ROOT / "out"
+POSTS.mkdir(parents=True, exist_ok=True)
+OUT.mkdir(parents=True, exist_ok=True)
 SETTINGS = json.loads((CFG / "settings.json").read_text())
 PRODUCTS = json.loads((CFG / "products.json").read_text())
 CHARS = json.loads((CFG / "characters.json").read_text())

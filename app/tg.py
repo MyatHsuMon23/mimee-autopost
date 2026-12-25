@@ -13,11 +13,26 @@ def chat_id():
     return os.environ.get("TELEGRAM_CHAT_ID", "").strip()
 
 
+def _post(method, data, files=None):
+    """Send to Telegram; retry a few times and never crash the whole run."""
+    import time
+    for attempt in range(4):
+        try:
+            if files:
+                for f in files.values():
+                    f.seek(0)
+            return requests.post(_url(method), data=data, files=files, timeout=120).json()
+        except Exception as e:
+            print("telegram error:", e)
+            time.sleep(5 * (attempt + 1))
+    return {}
+
+
 def send(text, cid=None, markup=None):
     data = {"chat_id": cid or chat_id(), "text": text}
     if markup:
         data["reply_markup"] = json.dumps(markup)
-    return requests.post(_url("sendMessage"), data=data, timeout=60).json()
+    return _post("sendMessage", data)
 
 
 def send_photo(path, caption, markup=None, cid=None):
@@ -25,7 +40,7 @@ def send_photo(path, caption, markup=None, cid=None):
     if markup:
         data["reply_markup"] = json.dumps(markup)
     with open(path, "rb") as f:
-        return requests.post(_url("sendPhoto"), data=data, files={"photo": f}, timeout=120).json()
+        return _post("sendPhoto", data, files={"photo": f})
 
 
 def post_buttons(pid):
@@ -35,7 +50,7 @@ def post_buttons(pid):
 
 
 def answer(cb_id, text=""):
-    requests.post(_url("answerCallbackQuery"), data={"callback_query_id": cb_id, "text": text}, timeout=30)
+    _post("answerCallbackQuery", {"callback_query_id": cb_id, "text": text})
 
 
 def updates(offset):

@@ -52,14 +52,31 @@ def draw_scene(category, character, char_desc, pose, settings, out_path, note=""
               f"Only this one cat, no other animals. Pose: {pose}. Scene: {STYLE.get(category, STYLE['cute'])} "
               f"{REALISM} {RULES} {note}")
     sheet = ROOT / "assets" / "characters" / f"{character}.jpg"
-    files = [("image[]", (sheet.name, sheet.read_bytes(), "image/jpeg"))]
-    data = {"model": settings["image_model"], "prompt": prompt, "size": "1024x1536",
-            "quality": settings.get("image_quality", "medium"), "n": "1"}
-    for attempt in range(3):
-        r = requests.post("https://api.openai.com/v1/images/edits", headers={"Authorization": f"Bearer {key}"},
-                          files=files, data=data, timeout=300)
-        if r.status_code == 200:
-            pathlib.Path(out_path).write_bytes(base64.b64decode(r.json()["data"][0]["b64_json"]))
-            return out_path
-        time.sleep(15 * (attempt + 1))
-    raise RuntimeError(f"OpenAI image error {r.status_code}: {r.text[:300]}")
+    models = [settings["image_model"]] + [m for m in settings.get("image_model_fallbacks", []) if m != settings["image_model"]]
+    last = ""
+    for model in models:
+        data = {"model": model, "prompt": prompt, "size": "1024x1536", "n": "1"}
+        if settings.get("image_quality"):
+            data["quality"] = settings["image_quality"]
+        for attempt in range(3):
+            files = [("image[]", (sheet.name, sheet.read_bytes(), "image/jpeg"))]
+            r = requests.post("https://api.openai.com/v1/images/edits", headers={"Authorization": f"Bearer {key}"},
+                              files=files, data=data, timeout=300)
+            if r.status_code == 200:
+                d = r.json()["data"][0]
+                img = base64.b64decode(d["b64_json"]) if d.get("b64_json") else requests.get(d["url"], timeout=120).content
+                pathlib.Path(out_path).write_bytes(img)
+                print("image model used:", model)
+                return out_path
+            last = f"{model}: {r.status_code} {r.text[:300]}"
+            print(last)
+            txt = r.text.lower()
+            if r.status_code == 400 and "quality" in txt and "quality" in data:
+                data.pop("quality")
+                continue
+            if r.status_code in (400, 403, 404) and ("model" in txt or "does not exist" in txt or "not found" in txt):
+                break  # try the next model
+            if r.status_code in (400, 401):
+                raise RuntimeError(f"OpenAI image error {last}")
+            time.sleep(15 * (attempt + 1))
+    raise RuntimeError(f"OpenAI image error {last}")
