@@ -626,11 +626,16 @@ def publish_on_time():
 def git_save(msg="bot update"):
     """Save the bot's changes to GitHub right away (only inside GitHub Actions)."""
     import subprocess
+    import time
     if not os.environ.get("GITHUB_ACTIONS"):
         return
     cmd = ('git config user.name "mimee-bot" && git config user.email "bot@users.noreply.github.com" && '
+           'git config http.version HTTP/1.1 && '
            f'git add data out && (git commit -qm "{msg}" || true) && git pull -q --rebase && git push -q')
-    subprocess.run(cmd, shell=True, cwd=ROOT)
+    for attempt in range(4):
+        if subprocess.run(cmd, shell=True, cwd=ROOT).returncode == 0:
+            return
+        time.sleep(10)
 
 
 def poll():
