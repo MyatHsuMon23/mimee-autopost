@@ -39,7 +39,7 @@
  ],
  "gemini_model": "gemini-3.5-flash-lite",
  "image_model": "gpt-image-2.5-flare",
- "image_quality": "medium",
+ "image_quality": "high",
  "footer": [
   "ရန်ကုန် အိမ်အရောက်ပို့",
   "COD / KPay"
@@ -55,5 +55,11 @@
   "gpt-image-2.5-sunburst",
   "gpt-image-2",
   "gpt-image-1"
+ ],
+ "text_models": [
+  "gpt-6.2-sol",
+  "gpt-6.3-astra",
+  "gpt-5.6-sol",
+  "gpt-5.4-mini"
  ]
 }

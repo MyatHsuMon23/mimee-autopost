@@ -74,8 +74,8 @@ def build(post, product, scene_path, settings):
     cat = post["category"]
     t = post.get("text", {})
     sizes = post.get("sizes", [])
-    v = dict(SCENE=scene_path, SCENE_IMG=scene_path, LOGO=f'<img src="{A}/brand/logo_horizontal_dark.png">',
-             LOGO_IMG=f"{A}/brand/logo_horizontal_dark.png", BRAND_IMG=f"{A}/brand/brand_royalcanin.png",
+    v = dict(SCENE=scene_path, SCENE_IMG=scene_path, LOGO=f'<img src="{A}/brand/logo_circle.png">',
+             LOGO_IMG=f"{A}/brand/logo_circle.png", BRAND_IMG=f"{A}/brand/brand_royalcanin.png",
              BAR1=esc(settings["footer"][0]), BAR2=esc(settings["footer"][1]), CART=CART, WRAP=WRAP)
     bag = f"{A}/products/{product['bag']}" if product else ""
     if cat == "product":
@@ -101,7 +101,7 @@ def build(post, product, scene_path, settings):
         v.update(PAWS=paws("#9CC3F0", [(980, 40, 56, 20), (720, 1240, 60, 15)]), BULB=BULB, SW=SWOOSH.format(c="#F5B321"),
                  HEART=HEART.format(c="#E8792B"), HEART_NAVY=HEART.format(c="#1D3A6E"), HEADLINE=esc(t.get("headline")),
                  SUBLINE=esc(t.get("subtext")), TIPS=chk(tips[:4]), PAW_W=PAWP.format(c="#fff"),
-                 TAG=f"{esc(post.get('character','Mi Mee'))} ရဲ့<br>အကြံပြုချက်")
+                 TAG="Mi Mee ရဲ့<br>အကြံပြုချက်")
         return "education", v
     if cat == "new_arrival":
         v.update(PAWS=paws("#B9A6EE", [(60, 1180, 70, -20), (960, 560, 50, 20)]), DASHES=DASHES.format(c="#6E56CF"),

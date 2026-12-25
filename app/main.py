@@ -137,7 +137,7 @@ repacked by Mi Mee Store from original 10kg bags into smaller packs, delivered i
 Write natural, warm, everyday spoken Burmese (Unicode) the way Yangon cat owners talk. Short, clear, friendly. No odd or bookish words.
 Write the cat names in English letters: Mango, Luna, Snowy, Bobo (never transliterate Luna).
 Mark ONE short key phrase in the headline with *asterisks* (it becomes the accent colour).
-Talk to the cat OWNER (the reader), not to the cat. In product, sale, new arrival, education and announcement posts do NOT use the
+Talk to the cat OWNER (the reader), not to the cat. Never use "<cat name> ရေ" anywhere (it sounds unnatural). In product, sale, new arrival, education and announcement posts do NOT use the
 cat character's name (no "Mango ရေ", "Luna လို"); talk about "ကြောင်လေး" in general. In meme and cute posts the cat's name is fine.
 Do NOT open with a greeting that mentions the city (no "ရန်ကုန်မြို့က/ရှိ ... တို့ရေ"); do not mention Yangon, delivery or payment in your text.
 Word rules: a food pack is "အစာထုပ်" (NEVER "စာအုပ်", which means book); say "ငွေချေ" not "ငွေချေရာမှာ ငွေသား".
@@ -148,12 +148,15 @@ never say the repacks are packed by Royal Canin. For any health problem tell own
 Do not invent prices, discounts, dates or stock: use only what is given.
 Use ONLY Burmese and English (mostly Burmese). NEVER use any other language or script (no Korean, Chinese, Japanese, Thai, Hindi, etc.).
 Mention seeing a vet only in health-related education posts, not in memes or cute posts.
+FACTS: never state any health, nutrition or product fact that is not in the allowed product facts or verified education points given here.
+Memes and cute posts must not contain health or product claims at all.
+Every sentence must make clear sense and fit this post's topic and picture; no random, poetic or confusing lines.
 Return ONLY valid JSON."""
 
 FIELDS = {
     "product": '"headline": hook question or line about the cat owner\'s worry (max 8 words), "subtext": short line saying what the food does and who it is for (max 9 words)',
-    "education": '"headline": cat-care topic title (max 7 words), "subtext": one short friendly line (max 7 words), "tips": exactly 4 short practical tips (each max 7 words). Pick a useful everyday cat-care topic not in the recent list',
-    "meme": '"headline": the funny situation at the top (max 9 words), "bubble": what the cat "says" in a speech bubble (max 6 words). Clear, relatable cat-owner humour that anyone gets',
+    "education": '"headline": title for the given topic (max 6 words), "subtext": one short friendly line (max 7 words), "tips": exactly 4 short tips (each max 7 words) that say ONLY what the given verified points say, in natural Burmese. Do not add any other advice, numbers or claims',
+    "meme": '"headline": the set-up: a REAL, funny everyday moment every Burmese cat owner has lived (max 9 words), "bubble": the cat\'s punchline (max 6 words). Write like a witty Yangon friend posting on Facebook, natural spoken Burmese with slang if it fits, never stiff or robotic, never explain the joke. Good examples (do not copy, write new ones): headline "၅ မိနစ်လောက်ပဲ အပြင်ထွက်သွားတာ…" bubble "၃ နှစ်လောက် ပျောက်သွားတယ်ထင်နေပြီ 😿"; headline "ဗိုက်ကို ပွတ်ခွင့်ပေးတယ်ထင်ပြီး လက်လှမ်းလိုက်တာ…" bubble "ထောင်ချောက်ပါ 😼"; headline "ဈေးကြီးတဲ့ ကြောင်အိပ်ရာ ဝယ်ပေးလိုက်တယ်" bubble "သေတ္တာခွံက ပိုကောင်းတယ် 📦"',
     "cute": '"headline": a sweet warm line about life with a cat (max 9 words), "bubble": what the cat "says" (max 6 words)',
     "sale": '"headline": short ribbon text for the sale (max 4 words), "until": the end date in Burmese as given (or empty)',
     "new_arrival": '"headline": "ပစ္စည်းအသစ် *ရောက်ပြီ!*" or similar (max 4 words), "subtext": what it is for (max 7 words)',
@@ -180,13 +183,39 @@ def strip_foreign(obj):
 
 def gemini_clean(prompt):
     """Ask Gemini; if it slips in Korean/Chinese/Thai etc., ask again, and remove any that remain."""
-    out = ai.gemini_json(prompt, SETTINGS["gemini_model"])
+    out = ai.write_json(prompt, SETTINGS)
     for _ in range(2):
         if not has_foreign(out):
-            return out
-        out = ai.gemini_json(prompt + "\n\nIMPORTANT: your last answer contained Korean/Chinese/Thai characters. Use ONLY Burmese and English.",
-                             SETTINGS["gemini_model"])
+            break
+        out = ai.write_json(prompt + "\n\nIMPORTANT: your last answer contained Korean/Chinese/Thai characters. Use ONLY Burmese and English.",
+                            SETTINGS)
     return strip_foreign(out)
+
+
+NAME_RE = re.compile(r"(Mango|Luna|Snowy|Bobo)\s*(ရေ|လို|လေးက|လေး|ရဲ့|က)?[\s,၊]*")
+
+
+VOC_RE = re.compile(r"(Mango|Luna|Snowy|Bobo)\s*ရေ[\s,၊]*")
+
+
+def strip_vocative(obj):
+    if isinstance(obj, str):
+        return VOC_RE.sub("", obj).strip()
+    if isinstance(obj, list):
+        return [strip_vocative(x) for x in obj]
+    if isinstance(obj, dict):
+        return {k: strip_vocative(v) for k, v in obj.items()}
+    return obj
+
+
+def strip_names(obj):
+    if isinstance(obj, str):
+        return NAME_RE.sub("", obj).strip()
+    if isinstance(obj, list):
+        return [strip_names(x) for x in obj]
+    if isinstance(obj, dict):
+        return {k: strip_names(v) for k, v in obj.items()}
+    return obj
 
 
 def write_post(post, product, recent, extra=""):
@@ -195,11 +224,12 @@ def write_post(post, product, recent, extra=""):
     prompt = f"""{WRITE_RULES}
 
 Category: {post['category']}
-Cat character in the picture: {post['character']} ({CHARS[post['character']]['desc']})
+Cat in the picture: {post['character'] if post['character'] in CHARS else 'a funny cat (not one of the shop cats; do not give it a name)'} - pose: {post.get('pose','')}
 Product: {product['key'] + ' – for ' + product['for'] if product else 'none (do not sell in this post)'}
 Allowed product facts: {facts or 'none'}
 Sizes and prices: {sizes or 'none'}
 Discount: {post.get('discount') or 'none'}
+Verified education points (use ONLY these facts): {post.get('edu') or 'none'}
 Owner's instructions: {extra or 'none'}
 Recent headlines (do not repeat): {recent}
 
@@ -209,28 +239,34 @@ Return JSON with: {FIELDS[post['category']]},
  they are added automatically after your text.
 "pose": one natural happy cat pose in English that fits the picture (real cat behaviour only, e.g. slow blink while purring, kneading a blanket, peeking over a table edge)."""
     out = gemini_clean(prompt)
+    if post["category"] != "cute":
+        out = strip_names(out)
+    else:
+        out = strip_vocative(out)
     post["text"] = {k: v for k, v in out.items() if k not in ("caption", "pose")}
     post["caption_body"] = out.get("caption", "")
     post["caption"] = build_caption(post)
-    post["pose"] = pick_pose(post["category"])
+    post.setdefault("pose", pick_pose(post["category"]))
 
 
 POSES = {
-    "product": ["sitting upright next to the empty space, looking up with a relaxed happy face",
-                "peeking over the edge of a wooden table with both front paws on it, curious face",
-                "lying in a loaf position on a cosy blanket, soft relaxed face, ears forward",
-                "head tilted with curiosity, ears perked, sitting on a rug",
-                "gently rubbing its cheek against a cushion, eyes half-open and content"],
+    "product": ["sitting up happily beside the empty space, ears forward, bright cheerful expression, tail curled around its paws",
+                "playful crouch on a rug, about to pounce on a small toy, lively and excited",
+                "trotting happily toward the camera with tail held high",
+                "stretching up with both front paws on the edge of a table, curious and excited, tail up",
+                "rubbing its cheek happily against a cushion with tail up, very affectionate"],
     "education": ["drinking water from a wide shallow bowl, tongue just touching the water",
                   "sitting calmly by a sunny window, calm and relaxed",
                   "stretching on a soft rug with front legs forward",
                   "lying on its side relaxed, soft relaxed face",
                   "sitting in a cardboard box, peeking out with curious eyes"],
-    "meme": ["sprawled on its back on a sofa with paws in the air, eyes open, looking surprised",
-             "sitting very upright staring seriously at an empty bowl",
-             "squeezed into a small cardboard box that is clearly too small",
-             "tongue blep, sitting and looking at the camera with wide eyes",
-             "lying flat like a pancake on cool floor tiles, looking unimpressed"],
+    "meme": ["extreme wide-angle close-up of the face, nose almost touching the lens, huge round eyes",
+             "soaking wet after a bath, fur flat, deeply unimpressed face",
+             "smug face with half-closed eyes, judging the camera",
+             "shocked face, ears back, mouth slightly open, eyes wide",
+             "proudly squeezed into a box that is far too small, looking very satisfied",
+             "side-eye glare over its shoulder, extremely suspicious",
+             "caught mid-yawn, mouth wide open, looking like it is screaming"],
     "cute": ["kneading a soft blanket, eyes half-closed and content",
              "curled up asleep in a sunny spot",
              "playing with a feather toy, reaching up with one front paw, eyes wide",
@@ -261,6 +297,8 @@ def build_caption(post):
             else:
                 lines.append(f"▫️ {sz['label']} – {render.money(sz['price'])} ကျပ်")
         parts.append("\n".join(lines))
+        labels = " နဲ့ ".join(sz["label"] for sz in sorted(sizes[:2], key=lambda x: -x["grams"]))
+        parts.append(f"📦 မူရင်း Royal Canin 10kg အထုပ်ကြီးတွေကို ဝယ်ပြီး {labels} အဖြစ် ခွဲထုပ်ရောင်းတာပါရှင့်")
         parts.append("🚚 ရန်ကုန်မြို့တွင်း အိမ်အရောက် ပို့ပေးပါတယ်\n💳 COD / KPay နဲ့ ငွေချေနိုင်ပါတယ်\n📩 Page Messenger ကနေ မှာယူနိုင်ပါတယ်")
     tags = list(SETTINGS["hashtags"])
     if post.get("product") and post["category"] in ("product", "sale", "new_arrival"):
@@ -270,6 +308,8 @@ def build_caption(post):
 
 
 def pick_character(product, category):
+    if category == "meme":
+        return "MemeCat"
     if product:
         return random.choice(product["character"])
     used = [p.get("character") for p in all_posts()[-6:]]
@@ -287,7 +327,13 @@ def make_post(category, when, product_key=None, discount=None, extra="", prices=
     pid = now().strftime("%y%m%d%H%M%S") + f"{random.randint(10, 99)}"
     post = {"id": pid, "category": category, "product": product["key"] if product else None, "when": when,
             "status": "pending", "sizes": sizes[:2], "discount": discount, "extra": extra,
-            "character": pick_character(product, category)}
+            "character": pick_character(product, category), "pose": pick_pose(category)}
+    if category == "education" and not extra:
+        topics = json.loads((CFG / "education_topics.json").read_text())
+        used = [p.get("edu_topic") for p in all_posts()]
+        t = min(topics, key=lambda t: (used.count(t["topic"]), random.random()))
+        post["edu_topic"] = t["topic"]
+        post["edu"] = f"Topic: {t['topic']}. Points: " + " | ".join(t["points"])
     recent = [p.get("text", {}).get("headline") for p in all_posts()[-12:]]
     write_post(post, product, recent, extra)
     draw_and_render(post, product)
@@ -299,7 +345,7 @@ def make_post(category, when, product_key=None, discount=None, extra="", prices=
 def draw_and_render(post, product, image_note=""):
     scene = OUT / f"{post['id']}_bg.jpg"
     if image_note or not scene.exists():
-        ai.draw_scene(post["category"], post["character"], CHARS[post["character"]]["desc"], post["pose"],
+        ai.draw_scene(post["category"], post["character"], CHARS.get(post["character"], {}).get("desc", ""), post["pose"],
                       SETTINGS, scene, note=image_note)
     render.render(post, product, f"../out/{scene.name}", SETTINGS, OUT / f"{post['id']}.jpg")
     post["image"] = f"out/{post['id']}.jpg"
@@ -363,7 +409,7 @@ Decide what post she wants. Return JSON:
  "product": exact product name from the list or null, "discount": integer percent or null,
  "when": "YYYY-MM-DD HH:MM" Yangon time she wants it posted, or "now" if soon/today/not said,
  "details": her details in short Burmese (dates, what to announce, sale end date) }}"""
-    return ai.gemini_json(prompt, SETTINGS["gemini_model"])
+    return ai.write_json(prompt, SETTINGS)
 
 
 def revise(post, note):

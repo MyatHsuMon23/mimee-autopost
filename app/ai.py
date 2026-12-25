@@ -10,22 +10,23 @@ import requests
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 STYLE = {
-    "product": "warm bright cream living room with plants, soft sunlight, cosy and premium. Place the cat in the CENTRE of the image, lower half. Keep the left 30% and right 35% of the image calm and simple (text and the product bag go there). Keep the top 30% plain and light.",
-    "sale": "soft cream background with light orange and sunny-yellow sunburst glow and a few orange/yellow confetti pieces. Place the cat in the LOWER LEFT area. Keep the top 45% and the lower right 50% calm and simple.",
-    "education": "soft light sky-blue airy room, blurred, gentle and clean. Place the cat in the LOWER RIGHT area. Keep the top 40% and the left 60% calm and simple.",
-    "new_arrival": "soft lavender pastel room, blurred background. Place the cat on the RIGHT side, from the middle down. Keep the top 30% and the left 50% calm and simple.",
-    "announcement": "cream and soft-yellow cosy room, blurred. Place the cat at the BOTTOM CENTRE, small, cosy. Keep the top 70% calm and simple.",
-    "meme": "bright sunny yellow background with soft lighter-yellow rays. Place the cat large in the CENTRE, lower 65% of the image. Keep the top 30% plain.",
-    "cute": "bright warm cosy home scene with soft pastel colours. Place the cat large in the CENTRE, lower 65% of the image. Keep the top 30% plain and light.",
+    "product": "cosy bright living room with a smooth bright aqua (or warm cream) painted wall, plants and window light. The top 35% of the image is ONLY that empty plain wall (headline goes there). Cat in the CENTRE-LEFT, lower half. Keep the RIGHT 35% from the middle down free and simple (the real product bag is added there).",
+    "sale": "cheerful bright room with a smooth sunny-yellow or orange painted wall and a few confetti pieces near the edges. The top 40% is ONLY empty plain wall. Cat in the LOWER LEFT. Keep the lower right 45% free and simple (bag and prices go there).",
+    "education": "airy bright room with a smooth light sky-blue painted wall, plants and soft window light. The top 30% is ONLY empty plain wall (title goes there). The whole cat is inside the RIGHT 40% of the image, lower 60%. The LEFT 55% below the title must contain NO part of the cat (tips go there).",
+    "new_arrival": "bright room with a smooth soft lavender painted wall and plants. The top 35% is ONLY empty plain wall. Cat on the RIGHT side, from the middle down. Keep the left 50% simple (product info goes there).",
+    "announcement": "bright cosy room with a smooth cream or soft yellow painted wall. The top 65% is ONLY empty plain wall (announcement text goes there). Cat small at the BOTTOM CENTRE, cosy.",
+    "meme": "bright room with a smooth sunny yellow painted wall. The top 30% is ONLY empty plain wall (caption goes there). Cat large in the CENTRE-LEFT, lower 65%. Keep a little space on the right side for a speech bubble.",
+    "cute": "bright colourful cosy home with a smooth bright painted wall (aqua, peach or mint). The top 30% is ONLY empty plain wall. Cat large in the CENTRE, lower 65%.",
 }
 
 REALISM = ("Follow the given pose exactly. The cat looks happy, relaxed and loving, using only natural behaviour a real cat can do. "
            "NOT allowed: human grins with teeth, winking, thumbs-up, human waving, standing on two legs, holding objects, "
            "clothes, sunglasses, cartoon faces, extra or impossible limbs.")
 
-RULES = ("Photorealistic, warm bright light, lovely bright pastel colours, no grey or black backgrounds, no red. "
+RULES = ("Bright, cheerful, colourful lifestyle photo of a cosy home (plants, window light, soft rug), photorealistic, sunny and vivid, no grey or dark backgrounds. "
+         "IMPORTANT: leave a large CLEAN, PLAIN area (an empty smooth wall in one bright colour) where the text will go, as described in the scene, with nothing in it. "
          "Do NOT draw any text, letters, numbers, logos, price tags, pet-food bags or packaging, bowls with brand marks. "
-         "Keep the top-left corner plain. Small cute stickers at the edges are fine (paw prints, hearts, sparkles). "
+         "Keep the top-left corner plain (round logo goes there). Small cute stickers at the edges are fine (paw prints, hearts, sparkles). "
          "Portrait composition for a 4:5 Facebook post.")
 
 
@@ -43,6 +44,36 @@ def gemini_json(prompt, model):
     raise RuntimeError(f"Gemini error {r.status_code}: {r.text[:300]}")
 
 
+def openai_json(prompt, model):
+    key = os.environ["OPENAI_API_KEY"]
+    body = {"model": model, "response_format": {"type": "json_object"},
+            "messages": [{"role": "system", "content": "You are a native Burmese (Myanmar) copywriter from Yangon. Reply with JSON only."},
+                         {"role": "user", "content": prompt}]}
+    r = requests.post("https://api.openai.com/v1/chat/completions", headers={"Authorization": f"Bearer {key}"},
+                      json=body, timeout=180)
+    if r.status_code != 200:
+        raise RuntimeError(f"OpenAI text {model}: {r.status_code} {r.text[:200]}")
+    return json.loads(r.json()["choices"][0]["message"]["content"])
+
+
+def write_json(prompt, settings):
+    """Write text with the best available model: OpenAI text models first, Gemini as a backup."""
+    errors = []
+    for model in settings.get("text_models", []):
+        try:
+            out = openai_json(prompt, model)
+            print("text model used:", model)
+            return out
+        except Exception as e:
+            errors.append(str(e)[:150])
+            print(errors[-1])
+    try:
+        return gemini_json(prompt, settings["gemini_model"])
+    except Exception as e:
+        errors.append(str(e)[:150])
+    raise RuntimeError(" | ".join(errors))
+
+
 def draw_scene(category, character, char_desc, pose, settings, out_path, note=""):
     key = os.environ["OPENAI_API_KEY"]
     prompt = (f"The reference image is a character sheet of ONE specific cat named {character}. Draw exactly this same cat: "
@@ -50,6 +81,11 @@ def draw_scene(category, character, char_desc, pose, settings, out_path, note=""
               f"Do not make the cat fluffier, rounder or a different breed. Eyes as a real cat would have them in this moment: open, half-closed, a slow blink or closed when content or asleep; natural, not posed or staring. "
               f"Only this one cat, no other animals. Pose: {pose}. Scene: {STYLE.get(category, STYLE['cute'])} "
               f"{REALISM} {RULES} {note}")
+    if character == "MemeCat":
+        prompt = (f"Funny viral cat meme photo, totally original (not a copy of any existing meme or photo). "
+                  f"A real-looking cat of any common breed with a hilarious, very expressive face: {pose}. "
+                  f"Photorealistic, like a smartphone photo, bright colours. Scene: {STYLE.get(category, STYLE['cute'])} "
+                  f"No text, letters, logos or watermarks. Keep the top-left corner plain. Only one cat. {note}")
     sheet = ROOT / "assets" / "characters" / f"{character}.jpg"
     models = [settings["image_model"]] + [m for m in settings.get("image_model_fallbacks", []) if m != settings["image_model"]]
     last = ""
@@ -59,9 +95,15 @@ def draw_scene(category, character, char_desc, pose, settings, out_path, note=""
             data["quality"] = settings["image_quality"]
         data["input_fidelity"] = "high"
         for attempt in range(3):
-            files = [("image[]", (sheet.name, sheet.read_bytes(), "image/jpeg"))]
-            r = requests.post("https://api.openai.com/v1/images/edits", headers={"Authorization": f"Bearer {key}"},
-                              files=files, data=data, timeout=300)
+            if character == "MemeCat":
+                body = {k: v for k, v in data.items() if k != "input_fidelity"}
+                body["n"] = 1
+                r = requests.post("https://api.openai.com/v1/images/generations", headers={"Authorization": f"Bearer {key}"},
+                                  json=body, timeout=300)
+            else:
+                files = [("image[]", (sheet.name, sheet.read_bytes(), "image/jpeg"))]
+                r = requests.post("https://api.openai.com/v1/images/edits", headers={"Authorization": f"Bearer {key}"},
+                                  files=files, data=data, timeout=300)
             if r.status_code == 200:
                 d = r.json()["data"][0]
                 img = base64.b64decode(d["b64_json"]) if d.get("b64_json") else requests.get(d["url"], timeout=120).content
