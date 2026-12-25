@@ -37,7 +37,9 @@ ICONS = {
 WRAP = '''<script>document.querySelectorAll("[data-t]").forEach(function(el){var on=false;
 el.innerHTML=el.textContent.trim().split(" ").map(function(w){var s=w.charAt(0)=="*",e=w.length>1&&w.charAt(w.length-1)=="*";
 if(s)on=true;var c=on;if(e||(s&&w.length>1&&w.slice(1).indexOf("*")>-1))on=false;w=w.replace(/\\*/g,"");
-return "<span style=\\"white-space:nowrap\\""+(c?" class=hl":"")+">"+w+"</span>"}).join(" ")});</script>'''
+return "<span style=\\"white-space:nowrap\\""+(c?" class=hl":"")+">"+w+"</span>"}).join(" ")});
+document.fonts.ready.then(function(){document.querySelectorAll("[data-max]").forEach(function(el){var m=+el.getAttribute("data-max"),f=parseFloat(getComputedStyle(el).fontSize);
+while(el.offsetHeight>m&&f>30){f-=2;el.style.fontSize=f+"px";}});});</script>'''
 
 
 def paws(c, spots):
@@ -119,12 +121,38 @@ def build(post, product, scene_path, settings):
     return "meme", v
 
 
+ACCENTS = {"red": (215, 38, 46), "orange": (232, 121, 43), "teal": (14, 124, 138), "purple": (110, 86, 207)}
+ACCENT_CHOICES = {"product": ["red", "orange", "teal"], "education": ["orange", "teal", "red"], "meme": ["orange", "red", "teal"],
+                  "cute": ["orange", "red", "teal"], "sale": ["orange", "red"], "new_arrival": ["purple", "orange"],
+                  "announcement": ["orange", "teal", "red"]}
+
+
+def pick_accent(category, scene_file):
+    """Pick the accent colour that stands out best against the picture behind the headline."""
+    try:
+        from PIL import Image
+        im = Image.open(scene_file).convert("RGB")
+        w, h = im.size
+        r, g, b = im.crop((0, 0, w, int(h * 0.4))).resize((1, 1)).getpixel((0, 0))
+    except Exception:
+        return None
+    choices = ACCENT_CHOICES.get(category, ["orange"])
+    dist = lambda n: sum((a - c) ** 2 for a, c in zip(ACCENTS[n], (r, g, b)))
+    # keep the category's theme colour when it is clearly visible; otherwise use the one that stands out most
+    best = choices[0] if dist(choices[0]) >= 15000 else max(choices, key=dist)
+    return "#%02x%02x%02x" % ACCENTS[best]
+
+
 def render(post, product, scene_path, settings, out_path):
     from playwright.sync_api import sync_playwright
     name, vals = build(post, product, scene_path, settings)
     page_html = (T / f"{name}.html").read_text()
     for k, x in vals.items():
         page_html = page_html.replace("{{" + k + "}}", str(x))
+    acc = pick_accent(post["category"], (T / scene_path).resolve())
+    if acc:
+        page_html = page_html.replace("</head>", f"<style>.hl{{color:{acc} !important}}</style></head>", 1) if "</head>" in page_html \
+            else page_html.replace("</style>", f".hl{{color:{acc} !important}}</style>", 1)
     tmp = T / f"_tmp_{post['id']}.html"
     tmp.write_text(page_html)
     try:

@@ -19,10 +19,7 @@ STYLE = {
     "cute": "bright warm cosy home scene with soft pastel colours. Place the cat large in the CENTRE, lower 65% of the image. Keep the top 30% plain and light.",
 }
 
-REALISM = ("The cat must look happy and loving, using only natural, real cat behaviour a real cat can do: "
-           "slow blink, eyes softly closed and content, relaxed face, mouth slightly open while purring or meowing, "
-           "rubbing its cheek, kneading a soft blanket, rolling on its back, stretching, reaching up with one front paw for a toy, "
-           "peeking over a box or table edge, sitting in a box, curled up asleep, head tilt, tongue blep. "
+REALISM = ("Follow the given pose exactly. The cat looks happy, relaxed and loving, using only natural behaviour a real cat can do. "
            "NOT allowed: human grins with teeth, winking, thumbs-up, human waving, standing on two legs, holding objects, "
            "clothes, sunglasses, cartoon faces, extra or impossible limbs.")
 
@@ -48,7 +45,9 @@ def gemini_json(prompt, model):
 
 def draw_scene(category, character, char_desc, pose, settings, out_path, note=""):
     key = os.environ["OPENAI_API_KEY"]
-    prompt = (f"Use exactly the cat from the reference image ({character}: {char_desc}); same fur, markings, eye colour and collar. "
+    prompt = (f"The reference image is a character sheet of ONE specific cat named {character}. Draw exactly this same cat: "
+              f"{char_desc}. Match the reference exactly: same body shape and size, fur length, colours, markings, face shape, eye colour and collar. "
+              f"Do not make the cat fluffier, rounder or a different breed. Eyes as a real cat would have them in this moment: open, half-closed, a slow blink or closed when content or asleep; natural, not posed or staring. "
               f"Only this one cat, no other animals. Pose: {pose}. Scene: {STYLE.get(category, STYLE['cute'])} "
               f"{REALISM} {RULES} {note}")
     sheet = ROOT / "assets" / "characters" / f"{character}.jpg"
@@ -58,6 +57,7 @@ def draw_scene(category, character, char_desc, pose, settings, out_path, note=""
         data = {"model": model, "prompt": prompt, "size": "1024x1536", "n": "1"}
         if settings.get("image_quality"):
             data["quality"] = settings["image_quality"]
+        data["input_fidelity"] = "high"
         for attempt in range(3):
             files = [("image[]", (sheet.name, sheet.read_bytes(), "image/jpeg"))]
             r = requests.post("https://api.openai.com/v1/images/edits", headers={"Authorization": f"Bearer {key}"},
@@ -71,6 +71,9 @@ def draw_scene(category, character, char_desc, pose, settings, out_path, note=""
             last = f"{model}: {r.status_code} {r.text[:300]}"
             print(last)
             txt = r.text.lower()
+            if r.status_code == 400 and "input_fidelity" in txt and "input_fidelity" in data:
+                data.pop("input_fidelity")
+                continue
             if r.status_code == 400 and "quality" in txt and "quality" in data:
                 data.pop("quality")
                 continue
