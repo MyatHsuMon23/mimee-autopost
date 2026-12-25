@@ -10,7 +10,7 @@ import requests
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 STYLE = {
-    "product": "cosy bright living room with a smooth WARM painted wall (cream, soft peach or soft butter-yellow; NOT blue, NOT grey), plants and window light. The top 35% of the image is ONLY that empty plain wall (headline goes there). The cat is LARGE and the main subject: it fills the CENTRE of the picture, head at about 45-50% of the image height, body down to the bottom edge, roughly between 30% and 70% of the width. Keep the left 28% and the right 30% (from the middle down) simple (facts and the real product bag are added there).",
+    "product": "cosy bright living room with a smooth WARM painted wall (cream, soft peach or soft butter-yellow; NOT blue, NOT grey), plants and window light. The top 28% of the image is ONLY that empty plain wall (headline goes there). The cat is LARGE and the main subject: it fills the CENTRE of the picture, its face clearly visible at about 40-45% of the image height, body down to the bottom edge, roughly between 30% and 70% of the width. Keep the left 28% and the right 30% (from the middle down) simple (facts and the real product bag are added there).",
     "sale": "cheerful bright room with a smooth sunny-yellow or orange painted wall and a few confetti pieces near the edges. The top 40% is ONLY empty plain wall. Cat in the LOWER LEFT. Keep the lower right 45% free and simple (bag and prices go there).",
     "education": "airy bright room with a smooth light sky-blue painted wall, plants and soft window light. The top 30% is ONLY empty plain wall (title goes there). The whole cat is inside the RIGHT 40% of the image, lower 60%. The LEFT 55% below the title must contain NO part of the cat (tips go there).",
     "new_arrival": "bright room with a smooth soft lavender painted wall and plants. The top 35% is ONLY empty plain wall. Cat on the RIGHT side, from the middle down. Keep the left 50% simple (product info goes there).",
@@ -81,6 +81,7 @@ def transcribe(audio_bytes, mime, settings):
     body = {"contents": [{"role": "user", "parts": [
         {"inline_data": {"mime_type": mime, "data": base64.b64encode(audio_bytes).decode()}},
         {"text": "Transcribe this voice message exactly, in the language spoken (usually Burmese, in Burmese Unicode). "
+                 "When she says English words (title, subtitle, caption, font, colour, space, image, post...), write them in English letters, not Burmese letters. "
                  "Return only the transcribed text, nothing else."}]}]}
     r = requests.post(url, json=body, timeout=120)
     r.raise_for_status()

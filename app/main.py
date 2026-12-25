@@ -439,6 +439,10 @@ def revise(post, note):
 Here is a post (JSON): {json.dumps({'category': post['category'], 'text': post['text'], 'caption': post.get('caption_body', post['caption']), 'pose': post['pose']}, ensure_ascii=False)}
 Allowed product facts: {'; '.join(f['en'] for f in product['facts']) if product else 'none'}
 The owner asked for this change: "{note}"
+(Her message may be a voice transcription with English words written in Burmese letters. Glossary:
+ တိုင်းတယ်/တိုက်တယ်/တိုင်တယ်/ခေါင်းစဉ် = TITLE = text.headline; ဆပ်တိုင်းတယ်/ဆပ်တိုင်တယ် = SUBTITLE = text.subtext;
+ ကက်ပ်ရှင်/caption = caption; ဖောင့် = font; ကာလာ = colour; စပေ့/စပေ့စ် = empty space; ပုံ/အင်မေ့ချ် = image.
+ If she asks to change the title or subtitle, you MUST write a clearly different, better one.)
 Return JSON: {{"text": updated text object with the same keys, "caption": updated caption,
  "redraw_image": true only if she wants the picture/cat/pose/colour changed, "pose": pose for the new picture,
  "character": one of Mango, Luna, Snowy, Bobo if she asked for a different cat else the same,

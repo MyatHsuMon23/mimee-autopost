@@ -47,7 +47,10 @@ def paws(c, spots):
 
 
 def esc(x):
-    return H.escape(str(x or ""), quote=False)
+    import re
+    t = H.escape(str(x or ""), quote=False)
+    # keep runs of English words/numbers together, e.g. "Regular Fit 32" never splits over two lines
+    return re.sub(r"(?<=[A-Za-z0-9&*])\s+(?=[A-Za-z0-9&*])", "\u00a0", t)
 
 
 def money(n):
