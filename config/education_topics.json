@@ -7,7 +7,8 @@
    "Put more than one water bowl around the house",
    "Wide, shallow bowls are comfortable because whiskers do not touch the sides",
    "Wet food also adds water to the diet"
-  ]
+  ],
+  "pose": "drinking from a wide shallow water bowl"
  },
  {
   "topic": "Hairballs",
@@ -17,7 +18,8 @@
    "Hairball-control diets can help hair pass through the gut",
    "Frequent vomiting, not eating or constipation needs a vet visit"
   ],
-  "character": "Snowy"
+  "character": "Snowy",
+  "pose": "being gently brushed, looking relaxed and content"
  },
  {
   "topic": "A happy litter box",
@@ -26,7 +28,8 @@
    "Keep the box in a quiet place, away from food and water",
    "A common guide is one box per cat plus one extra",
    "Straining or peeing outside the box can be a health problem: see a vet"
-  ]
+  ],
+  "pose": "sitting calmly next to a clean litter box"
  },
  {
   "topic": "Keeping a healthy weight",
@@ -36,7 +39,8 @@
    "Play with your cat every day so it stays active",
    "Ask a vet what the right weight is for your cat"
   ],
-  "character": "Mango"
+  "character": "Mango",
+  "pose": "playing actively with a feather wand toy"
  },
  {
   "topic": "Kitten care basics",
@@ -46,7 +50,8 @@
    "Take kittens to the vet for vaccinations",
    "Gentle play and handling helps kittens become friendly"
   ],
-  "character": "Bobo"
+  "character": "Bobo",
+  "pose": "a curious kitten exploring a cosy rug"
  },
  {
   "topic": "Happy indoor cats",
@@ -55,7 +60,8 @@
    "A scratching post protects your furniture",
    "Short play sessions every day keep indoor cats active",
    "A window view keeps cats curious and entertained"
-  ]
+  ],
+  "pose": "climbing a cat tree or sitting on a high shelf, curious and happy"
  },
  {
   "topic": "Caring for long-haired cats",
@@ -65,7 +71,8 @@
    "Regular brushing also reduces hairballs",
    "Ask a groomer or vet for help with large mats"
   ],
-  "character": "Snowy"
+  "character": "Snowy",
+  "pose": "being gently brushed, fluffy coat looking soft and shiny"
  },
  {
   "topic": "Keeping cats cool in hot weather",
@@ -74,7 +81,8 @@
    "Give your cat a shady, cool place to rest",
    "Never leave a cat in a closed car",
    "Heavy panting or weakness in heat needs a vet right away"
-  ]
+  ],
+  "pose": "resting in a cool shady spot on tiles near a water bowl"
  },
  {
   "topic": "Changing to a new food",
@@ -83,7 +91,8 @@
    "Mix a little of the new food with the old food at first",
    "Increase the new food a bit more each day",
    "If your cat has vomiting or diarrhoea, slow down and ask a vet"
-  ]
+  ],
+  "pose": "sniffing curiously at a food bowl"
  },
  {
   "topic": "Dental care",
@@ -92,6 +101,7 @@
    "Brushing with cat toothpaste helps keep teeth clean",
    "Never use human toothpaste for cats",
    "A vet can check your cat's teeth during regular visits"
-  ]
+  ],
+  "pose": "yawning wide, showing healthy clean teeth"
  }
 ]

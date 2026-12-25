@@ -218,10 +218,18 @@ def strip_names(obj):
     return obj
 
 
+def owner_rules():
+    rules = load_json(DATA / "rules.json", [])
+    if not rules:
+        return ""
+    return "\nThe shop OWNER's own rules (always follow them exactly; they override anything above):\n" + \
+        "\n".join(f"- {r}" for r in rules)
+
+
 def write_post(post, product, recent, extra=""):
     facts = "; ".join(f'{f["en"]} ({f["mm"]})' for f in product["facts"]) if product else ""
     sizes = ", ".join(f'{s["label"]} = {render.money(s["price"])} ကျပ်' for s in post.get("sizes", []))
-    prompt = f"""{WRITE_RULES}
+    prompt = f"""{WRITE_RULES}{owner_rules()}
 
 Category: {post['category']}
 Cat in the picture: {post['character'] if post['character'] in CHARS else 'a funny cat (not one of the shop cats; do not give it a name)'} - pose: {post.get('pose','')}
@@ -335,6 +343,8 @@ def make_post(category, when, product_key=None, discount=None, extra="", prices=
         post["edu_topic"] = t["topic"]
         if t.get("character"):
             post["character"] = t["character"]
+        if t.get("pose"):
+            post["pose"] = t["pose"]
         post["edu"] = f"Topic: {t['topic']}. Points: " + " | ".join(t["points"])
     recent = [p.get("text", {}).get("headline") for p in all_posts()[-12:]]
     write_post(post, product, recent, extra)
@@ -399,7 +409,9 @@ HELP = """🐾 Mi Mee bot အသုံးပြုနည်း
   "Kitten 10% လျှော့ဈေး ဒီဇင်ဘာ ၃၁ ထိ"
   "Hair & Skin ပစ္စည်းအသစ် ရောက်ပြီ ဒီနေ့ညတင်"
   "ဇန်နဝါရီ ၁ ဆိုင်ပိတ်မယ် ကြေညာပေး"
-• /list – တင်ဖို့ စောင့်နေတဲ့ post များ"""
+• /list – တင်ဖို့ စောင့်နေတဲ့ post များ
+• /rule စာ – အမြဲလိုက်နာရမယ့် စည်းမျဉ်း ထည့်ရန် (ဥပမာ "/rule caption ကို စာကြောင်း ၅ ကြောင်းထက် မပိုစေနဲ့")
+• /rules – စည်းမျဉ်းများ ကြည့်ရန် · /delrule 2 – ဖျက်ရန်"""
 
 
 def parse_request(text):
@@ -416,7 +428,7 @@ Decide what post she wants. Return JSON:
 
 def revise(post, note):
     product = product_by_key(post.get("product"))
-    prompt = f"""{WRITE_RULES}
+    prompt = f"""{WRITE_RULES}{owner_rules()}
 Here is a post (JSON): {json.dumps({'category': post['category'], 'text': post['text'], 'caption': post.get('caption_body', post['caption']), 'pose': post['pose']}, ensure_ascii=False)}
 Allowed product facts: {'; '.join(f['en'] for f in product['facts']) if product else 'none'}
 The owner asked for this change: "{note}"
@@ -484,6 +496,26 @@ def handle(update, state):
         return
     if text.startswith("/start") or text.startswith("/help"):
         tg.send(HELP)
+        return
+    if text.startswith("/rule "):
+        rules = load_json(DATA / "rules.json", [])
+        rules.append(text[6:].strip())
+        save_json(DATA / "rules.json", rules)
+        tg.send(f"📌 စည်းမျဉ်း #{len(rules)} မှတ်ထားပါပြီ။ နောက် post တိုင်းမှာ လိုက်နာပါမယ်:\n{rules[-1]}")
+        return
+    if text.startswith("/rules"):
+        rules = load_json(DATA / "rules.json", [])
+        tg.send("📋 သင့်စည်းမျဉ်းများ\n" + ("\n".join(f"{i+1}. {r}" for i, r in enumerate(rules)) or "မရှိသေးပါ") +
+                "\n\nဖျက်ချင်ရင်: /delrule နံပါတ်")
+        return
+    if text.startswith("/delrule"):
+        rules = load_json(DATA / "rules.json", [])
+        try:
+            r = rules.pop(int(text.split()[1]) - 1)
+            save_json(DATA / "rules.json", rules)
+            tg.send(f"🗑️ ဖျက်ပြီးပါပြီ: {r}")
+        except Exception:
+            tg.send("ဥပမာ: /delrule 2")
         return
     if text.startswith("/list"):
         rows = [f"• {p['id']} {p['category']} – {when_text(p['when'])} – {p['status']}" for p in all_posts()
