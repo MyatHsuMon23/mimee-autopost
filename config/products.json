@@ -1,0 +1,169 @@
+[
+ {
+  "key": "Regular Fit 32",
+  "sheet_name": "Fit",
+  "bag": "bag_Regular_Fit_32_cut.png",
+  "pack": "pack_Regular_Fit_32.jpg",
+  "for": "Moderately active adult cats, 1-7 years",
+  "for_mm": "လှုပ်ရှားမှု အသင့်အတင့်ရှိတဲ့ အရွယ်ရောက်ကြောင် (၁–၇ နှစ်)",
+  "character": [
+   "Mango",
+   "Luna"
+  ],
+  "facts": [
+   {
+    "icon": "weight",
+    "en": "Healthy Weight",
+    "mm": "ကိုယ်အလေးချိန် မျှတစေ"
+   },
+   {
+    "icon": "hairball",
+    "en": "Hairball Reduction",
+    "mm": "အမွေးလုံး လျော့စေ"
+   },
+   {
+    "icon": "urinary",
+    "en": "Urinary Health",
+    "mm": "ဆီးလမ်းကြောင်း ကျန်းမာစေ"
+   }
+  ]
+ },
+ {
+  "key": "Indoor 27",
+  "sheet_name": "Indoor",
+  "bag": "bag_Indoor_27_cut.png",
+  "pack": null,
+  "for": "Adult cats 1-7 years living indoors",
+  "for_mm": "အိမ်ထဲမှာပဲ နေတဲ့ အရွယ်ရောက်ကြောင် (၁–၇ နှစ်)",
+  "character": [
+   "Luna",
+   "Mango"
+  ],
+  "facts": [
+   {
+    "icon": "odour",
+    "en": "Stool Odour Reduction",
+    "mm": "ချေးနံ့ လျော့စေ"
+   },
+   {
+    "icon": "hairball",
+    "en": "Hairball Reduction",
+    "mm": "အမွေးလုံး လျော့စေ"
+   },
+   {
+    "icon": "urinary",
+    "en": "Urinary Health",
+    "mm": "ဆီးလမ်းကြောင်း ကျန်းမာစေ"
+   }
+  ]
+ },
+ {
+  "key": "Kitten",
+  "sheet_name": "Kitten",
+  "bag": "bag_Kitten_cut.png",
+  "pack": null,
+  "for": "Kittens up to 12 months",
+  "for_mm": "၁၂ လအောက် ကြောင်ပေါက်လေးများ",
+  "character": [
+   "Bobo"
+  ],
+  "facts": [
+   {
+    "icon": "shield",
+    "en": "Strong Immune System",
+    "mm": "ခုခံအား ကောင်းစေ"
+   },
+   {
+    "icon": "brain",
+    "en": "Brain & Vision",
+    "mm": "ဦးနှောက်နဲ့ အမြင် ဖွံ့ဖြိုးစေ"
+   },
+   {
+    "icon": "tummy",
+    "en": "Digestive Support",
+    "mm": "အစာချေ ကောင်းစေ"
+   }
+  ]
+ },
+ {
+  "key": "Persian",
+  "sheet_name": "Persian",
+  "bag": "bag_Persian_cut.png",
+  "pack": null,
+  "for": "Adult Persian cats over 12 months",
+  "for_mm": "၁ နှစ်ကျော် Persian ကြောင်များ",
+  "character": [
+   "Snowy"
+  ],
+  "facts": [
+   {
+    "icon": "coat",
+    "en": "Long Hair Health",
+    "mm": "အမွေးရှည် ကျန်းမာစေ"
+   },
+   {
+    "icon": "hairball",
+    "en": "Hairball Reduction",
+    "mm": "အမွေးလုံး လျော့စေ"
+   },
+   {
+    "icon": "urinary",
+    "en": "Urinary Health",
+    "mm": "ဆီးလမ်းကြောင်း ကျန်းမာစေ"
+   }
+  ]
+ },
+ {
+  "key": "Hair & Skin Care",
+  "sheet_name": "Hair & Skin",
+  "bag": "bag_Hair_Skin_cut.png",
+  "pack": null,
+  "for": "Adult cats",
+  "for_mm": "အရွယ်ရောက်ကြောင်များ",
+  "character": [
+   "Snowy",
+   "Luna"
+  ],
+  "facts": [
+   {
+    "icon": "skin",
+    "en": "Healthy Skin",
+    "mm": "အရေပြား ကျန်းမာစေ"
+   },
+   {
+    "icon": "coat",
+    "en": "Shiny Coat",
+    "mm": "အမွေး ပြောင်လက်စေ"
+   },
+   {
+    "icon": "urinary",
+    "en": "Urinary Health",
+    "mm": "ဆီးလမ်းကြောင်း ကျန်းမာစေ"
+   }
+  ]
+ },
+ {
+  "key": "Urinary Care",
+  "sheet_name": "Urinary",
+  "bag": "bag_Urinary_Care_cut.png",
+  "pack": null,
+  "for": "Adult cats",
+  "for_mm": "အရွယ်ရောက်ကြောင်များ",
+  "character": [
+   "Mango",
+   "Luna"
+  ],
+  "facts": [
+   {
+    "icon": "urinary",
+    "en": "Urinary Tract Health",
+    "mm": "ဆီးလမ်းကြောင်း ကျန်းမာစေ"
+   },
+   {
+    "icon": "mineral",
+    "en": "Ideal Mineral Balance",
+    "mm": "သတ္တုဓာတ် မျှတစေ"
+   }
+  ]
+ }
+]

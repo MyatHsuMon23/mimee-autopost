@@ -1,0 +1,18 @@
+{
+ "Mango": {
+  "sex": "male",
+  "desc": "chubby orange tabby adult cat with white chest and paws, amber eyes, teal collar with a small gold bell"
+ },
+ "Luna": {
+  "sex": "female",
+  "desc": "Siamese adult cat, cream body with dark brown points on face, ears, paws and tail, blue eyes, pink collar with a heart tag"
+ },
+ "Snowy": {
+  "sex": "female",
+  "desc": "silver-white longhair adult cat with a fluffy coat, no collar"
+ },
+ "Bobo": {
+  "sex": "male",
+  "desc": "black and white tuxedo kitten, white chest, white paws and white muzzle, no collar"
+ }
+}

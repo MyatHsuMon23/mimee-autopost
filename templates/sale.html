@@ -1,0 +1,33 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="fun.css"><style>
+body{background:#FFF3DF;--acc:#F07A1A}
+.rays{position:absolute;inset:0;background:repeating-conic-gradient(from 0deg at 50% 32%,#FFE3BC 0 9deg,transparent 9deg 18deg);-webkit-mask-image:radial-gradient(circle at 50% 32%,#000 0,#000 35%,transparent 75%);mask-image:radial-gradient(circle at 50% 32%,#000 0,#000 35%,transparent 75%)}
+.banner{position:absolute;top:170px;left:110px;right:110px;height:240px;background:var(--orange);border-radius:22px;transform:rotate(-5deg);display:flex;align-items:center;justify-content:center;box-shadow:0 14px 26px rgba(240,122,26,.35);z-index:4}
+.banner span{font-family:'NotoBlack';font-size:200px;line-height:1;color:#fff;letter-spacing:6px;transform:translateY(8px)}
+.rib{position:absolute;top:395px;left:170px;right:170px;height:104px;background:var(--sun);border-radius:14px;transform:rotate(-5deg);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 20px rgba(0,0,0,.12);z-index:5}
+.rib span{font-size:60px;line-height:1;color:var(--navy);transform:translateY(6px)}
+.conf{position:absolute;width:26px;height:12px;border-radius:4px;z-index:2}
+.star{position:absolute;right:40px;top:510px;width:280px;height:280px;z-index:6;transform:rotate(10deg)}
+.star svg{position:absolute;inset:0}
+.star div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--navy)}
+.star small{font-family:'NotoLatinBold';font-size:34px;line-height:1}
+.star b{font-family:'NotoBlack';font-size:96px;line-height:1}
+.star em{font-style:normal;font-family:'NotoLatinBold';font-size:40px;line-height:1}
+.when{position:absolute;top:555px;left:60px;background:var(--navy);color:#fff;font-size:32px;padding:14px 30px 10px;border-radius:999px;z-index:6;transform:rotate(-3deg)}
+.prices{position:absolute;left:0;right:0;bottom:170px;display:flex;justify-content:center;gap:20px;z-index:7}
+.btn{left:50%;transform:translateX(-50%);bottom:50px;background:var(--navy);white-space:nowrap}
+
+.scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center}
+.rays{display:none}
+.topfade{position:absolute;left:0;right:0;top:0;height:360px;background:linear-gradient(#FFF3DF 45%,#FFF3DF00)}
+</style></head><body><img class="scene" src="{{SCENE}}"><div class="topfade"></div><div class="logo">{{LOGO}}</div>
+<div class="rays"></div>{{CONF}}{{PAWS}}
+<div class="banner"><span>SALE</span></div>
+<div class="rib"><span class="head">{{RIBBON}}</span></div>
+<div class="when">{{WHEN}}</div>
+<div class="star"><svg viewBox="0 0 100 100">{{STAR}}</svg><div><small>{{OFF_TOP}}</small><b>{{OFF}}</b><em>OFF</em></div></div>
+
+<img class="bag" src="{{BAG_IMG}}" style="left:470px;bottom:300px;width:240px;transform:rotate(5deg)">
+<div class="prices">{{PRICES}}</div>
+<div class="btn">{{CART}}<span>{{BUTTON}}</span></div>
+
+{{WRAP}}</body></html>

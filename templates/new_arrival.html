@@ -1,0 +1,37 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="fun.css"><style>
+body{background:#ECE4FB;--acc:#6E56CF}
+.bub{position:absolute;left:300px;top:60px;width:560px;height:320px;background:#6E56CF;border-radius:80px;transform:rotate(-5deg);display:flex;align-items:center;justify-content:center;box-shadow:0 14px 26px rgba(110,86,207,.35);z-index:4}
+.bub:before{content:'';position:absolute;inset:18px;border:4px dashed rgba(255,255,255,.8);border-radius:64px}
+.bub .tail{position:absolute;right:70px;bottom:-50px;width:90px}
+.bub h1{color:#fff;font-size:80px;line-height:1.35;text-align:center}
+.bub h1 .hl{color:var(--sun)}
+.name{position:absolute;left:60px;top:470px;font-family:'NotoLatinBold';font-size:58px;line-height:1.2}
+.mm{position:absolute;left:60px;top:550px;font-size:40px;line-height:1.6}
+.sw{position:absolute;left:60px;top:618px;width:380px;height:28px}
+.facts{position:absolute;left:60px;top:690px;display:flex;flex-direction:column;gap:16px;z-index:5}
+.facts .chk{font-size:32px} .facts .chk i{background:#6E56CF;flex-basis:46px;height:46px}
+.prices{position:absolute;left:50px;top:930px;display:flex;flex-direction:column;gap:16px;z-index:7}
+.prices .pill{border-color:#6E56CF}
+.btn{left:50px;bottom:60px;background:#6E56CF}
+.btn b{font-size:44px;font-family:'NotoLatinBold';line-height:.6}
+.floor{position:absolute;left:380px;right:-200px;bottom:-260px;height:560px;border-radius:50%;background:#DCD0F7}
+
+.scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center}
+.rays{display:none}
+.topfade{position:absolute;left:0;right:0;top:0;height:0px;background:linear-gradient(#ECE4FB 45%,#ECE4FB00)}
+.lpanel{position:absolute;left:30px;top:450px;width:500px;height:800px;background:rgba(255,255,255,.88);border-radius:40px;box-shadow:0 10px 24px rgba(0,0,0,.1)}
+.name,.mm,.sw,.facts,.prices{left:60px}
+</style></head><body><img class="scene" src="{{SCENE}}"><div class="topfade"></div><div class="lpanel"></div><div class="logo">{{LOGO}}</div>
+{{PAWS}}<div class="floor"></div>
+<div class="abs" style="left:880px;top:200px;width:90px;z-index:3">{{DASHES}}</div>
+<div class="abs" style="left:110px;top:200px;width:70px">{{HEART}}</div>
+<div class="bub"><h1 class="head" data-t>{{HEADLINE}}</h1><svg class="tail" viewBox="0 0 90 60"><path d="M0 0 L90 0 L70 60 Z" fill="#6E56CF"/></svg></div>
+<div class="name">{{TITLE_EN}}</div>
+<div class="mm" data-t>{{SUBTEXT}}</div><div class="sw">{{SW}}</div>
+<div class="facts">{{FACTS}}</div>
+<div class="prices">{{PRICES}}</div>
+
+<img class="bag" src="{{BAG_IMG}}" style="left:500px;bottom:60px;width:220px;transform:rotate(-4deg)">
+<div class="btn"><span>{{BUTTON}}</span><b>›</b></div>
+
+{{WRAP}}</body></html>

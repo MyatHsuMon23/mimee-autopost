@@ -1,0 +1,53 @@
+{
+ "timezone_offset_minutes": 390,
+ "post_slots": [
+  {
+   "weekday": 1,
+   "time": "19:00"
+  },
+  {
+   "weekday": 3,
+   "time": "19:00"
+  },
+  {
+   "weekday": 5,
+   "time": "20:00"
+  }
+ ],
+ "_post_slots_help": "weekday: 0=Mon 1=Tue 2=Wed 3=Thu 4=Fri 5=Sat 6=Sun (Yangon time)",
+ "week_plans": [
+  [
+   "product",
+   "education",
+   "meme"
+  ],
+  [
+   "product",
+   "education",
+   "cute"
+  ],
+  [
+   "product",
+   "education",
+   "meme"
+  ],
+  [
+   "product",
+   "education",
+   "cute"
+  ]
+ ],
+ "gemini_model": "gemini-2.5-flash",
+ "image_model": "gpt-image-1.5",
+ "image_quality": "medium",
+ "footer": [
+  "ရန်ကုန် အိမ်အရောက်ပို့",
+  "COD / KPay"
+ ],
+ "hashtags": [
+  "#MiMeeStore",
+  "#RoyalCanin",
+  "#ကြောင်အစာ",
+  "#ရန်ကုန်"
+ ]
+}

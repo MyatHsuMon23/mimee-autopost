@@ -1,0 +1,74 @@
+{
+ "Fit": [
+  {
+   "label": "400g",
+   "price": 26000.0,
+   "grams": 400.0
+  },
+  {
+   "label": "1kg",
+   "price": 65000.0,
+   "grams": 1000.0
+  }
+ ],
+ "Persian": [
+  {
+   "label": "400g",
+   "price": 31000.0,
+   "grams": 400.0
+  },
+  {
+   "label": "1kg",
+   "price": 77000.0,
+   "grams": 1000.0
+  }
+ ],
+ "Urinary": [
+  {
+   "label": "400g",
+   "price": 32000.0,
+   "grams": 400.0
+  },
+  {
+   "label": "1kg",
+   "price": 79000.0,
+   "grams": 1000.0
+  }
+ ],
+ "Hair & Skin": [
+  {
+   "label": "400g",
+   "price": 32000.0,
+   "grams": 400.0
+  },
+  {
+   "label": "1kg",
+   "price": 79000.0,
+   "grams": 1000.0
+  }
+ ],
+ "Indoor": [
+  {
+   "label": "400g",
+   "price": 27500.0,
+   "grams": 400.0
+  },
+  {
+   "label": "1kg",
+   "price": 68000.0,
+   "grams": 1000.0
+  }
+ ],
+ "Kitten": [
+  {
+   "label": "400g",
+   "price": 29000.0,
+   "grams": 400.0
+  },
+  {
+   "label": "1kg",
+   "price": 72000.0,
+   "grams": 1000.0
+  }
+ ]
+}

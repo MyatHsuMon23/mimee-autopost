@@ -1,0 +1,427 @@
+"""Mi Mee Store auto-poster.
+
+python -m app.main plan    -> make next week's posts, send previews to Telegram
+python -m app.main poll    -> read Telegram buttons/messages, publish approved posts when their time comes
+python -m app.main demo    -> render a sample without calling any API (for testing templates)
+"""
+import datetime as dt
+import io
+import json
+import os
+import pathlib
+import random
+import re
+import sys
+import traceback
+
+import requests
+
+from . import ai, render, tg
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+CFG = ROOT / "config"
+DATA = ROOT / "data"
+POSTS = DATA / "posts"
+OUT = ROOT / "out"
+SETTINGS = json.loads((CFG / "settings.json").read_text())
+PRODUCTS = json.loads((CFG / "products.json").read_text())
+CHARS = json.loads((CFG / "characters.json").read_text())
+TZ = dt.timezone(dt.timedelta(minutes=SETTINGS["timezone_offset_minutes"]))
+MM_DIGITS = str.maketrans("0123456789", "၀၁၂၃၄၅၆၇၈၉")
+DAYS_MM = ["တနင်္လာ", "အင်္ဂါ", "ဗုဒ္ဓဟူး", "ကြာသပတေး", "သောကြာ", "စနေ", "တနင်္ဂနွေ"]
+
+
+def now():
+    return dt.datetime.now(TZ)
+
+
+def load_json(p, default):
+    try:
+        return json.loads(pathlib.Path(p).read_text())
+    except Exception:
+        return default
+
+
+def save_json(p, d):
+    pathlib.Path(p).write_text(json.dumps(d, ensure_ascii=False, indent=1))
+
+
+def all_posts():
+    return [load_json(f, {}) for f in sorted(POSTS.glob("*.json"))]
+
+
+def save_post(p):
+    save_json(POSTS / f"{p['id']}.json", p)
+
+
+def get_post(pid):
+    return load_json(POSTS / f"{pid}.json", None)
+
+
+def product_by_key(key):
+    for p in PRODUCTS:
+        if key and key.lower() in (p["key"].lower(), p["sheet_name"].lower()):
+            return p
+    return None
+
+
+def when_text(iso):
+    t = dt.datetime.fromisoformat(iso)
+    h = t.hour % 12 or 12
+    part = "ညနေ" if 12 <= t.hour < 18 else ("ည" if t.hour >= 18 else "မနက်")
+    return f"{DAYS_MM[t.weekday()]} ({t.day}.{t.month}) {part} {h}:{t.minute:02d}"
+
+
+# ---------- prices & stock from OneDrive (through the Make "MiMee Prices" webhook) ----------
+def size_label(s):
+    s = str(s).strip().lower().replace(" ", "")
+    m = re.match(r"([\d.]+)(kg|g)", s)
+    if not m:
+        return s
+    v, u = float(m.group(1)), m.group(2)
+    grams = v * 1000 if u == "kg" else v
+    if grams >= 950:
+        return f"{round(grams / 1000)}kg" if abs(grams / 1000 - round(grams / 1000)) < 0.05 else f"{grams/1000:g}kg"
+    return f"{int(grams)}g"
+
+
+def load_prices():
+    """Returns {sheet_name: [{"label","price","grams","packs"}]} for sizes that have a price and stock."""
+    url = os.environ.get("MAKE_PRICES_URL", "").strip()
+    if not url:
+        return load_json(CFG / "prices_fallback.json", {})
+    import openpyxl
+    r = requests.post(url, json={"key": os.environ.get("MAKE_KEY", "")}, timeout=120)
+    r.raise_for_status()
+    wb = openpyxl.load_workbook(io.BytesIO(r.content), data_only=True, read_only=True)
+    today = now().date()
+
+    def rows(name):
+        if name not in wb.sheetnames:
+            return []
+        it = wb[name].iter_rows(values_only=True)
+        head = [str(h or "").strip() for h in next(it)]
+        return [dict(zip(head, row)) for row in it]
+
+    stock = {}
+    for row in rows("Stock"):
+        if row.get("Product") and row.get("Size"):
+            stock[(str(row["Product"]).strip(), size_label(row["Size"]))] = row.get("Packs left")
+    out = {}
+    for row in rows("Prices"):
+        prod, size, price = row.get("Product"), row.get("Size"), row.get("Price (MMK)")
+        if not prod or not size or not isinstance(price, (int, float)) or price <= 0:
+            continue
+        fr, un = row.get("Price from"), row.get("Price until")
+        if isinstance(fr, dt.datetime) and fr.date() > today:
+            continue
+        if isinstance(un, dt.datetime) and un.date() < today:
+            continue
+        lab = size_label(size)
+        packs = stock.get((str(prod).strip(), lab))
+        if isinstance(packs, (int, float)) and packs <= 0:
+            continue
+        grams = float(re.sub(r"[^\d.]", "", lab)) * (1000 if lab.endswith("kg") else 1)
+        lst = out.setdefault(str(prod).strip(), [])
+        lst[:] = [x for x in lst if x["label"] != lab] + [{"label": lab, "price": float(price), "grams": grams}]
+    for v in out.values():
+        v.sort(key=lambda x: x["grams"])
+    return out
+
+
+# ---------- writing the post ----------
+WRITE_RULES = """You write Facebook posts for "Mi Mee Store", a small shop in Yangon, Myanmar that sells ORIGINAL Royal Canin cat food,
+repacked by Mi Mee Store from original 10kg bags into smaller packs, delivered inside Yangon, paid by COD or KPay.
+Write natural, warm, everyday spoken Burmese (Unicode) the way Yangon cat owners talk. Short, clear, friendly. No odd or bookish words.
+Write the cat names in English letters: Mango, Luna, Snowy, Bobo (never transliterate Luna).
+Mark ONE short key phrase in the headline with *asterisks* (it becomes the accent colour).
+Product claims: use ONLY the facts given below, never add other health claims, never say it treats/cures/prevents a disease,
+never say the repacks are packed by Royal Canin. For any health problem tell owners to see a vet.
+Do not invent prices, discounts, dates or stock: use only what is given. Return ONLY valid JSON."""
+
+FIELDS = {
+    "product": '"headline": hook question or line about the cat owner\'s worry (max 8 words), "subtext": short line saying what the food does and who it is for (max 9 words)',
+    "education": '"headline": cat-care topic title (max 7 words), "subtext": one short friendly line (max 7 words), "tips": exactly 4 short practical tips (each max 7 words). Pick a useful everyday cat-care topic not in the recent list',
+    "meme": '"headline": the funny situation at the top (max 9 words), "bubble": what the cat "says" in a speech bubble (max 6 words). Clear, relatable cat-owner humour that anyone gets',
+    "cute": '"headline": a sweet warm line about life with a cat (max 9 words), "bubble": what the cat "says" (max 6 words)',
+    "sale": '"headline": short ribbon text for the sale (max 4 words), "until": the end date in Burmese as given (or empty)',
+    "new_arrival": '"headline": "ပစ္စည်းအသစ် *ရောက်ပြီ!*" or similar (max 4 words), "subtext": what it is for (max 7 words)',
+    "announcement": '"headline": announcement title (max 5 words), "lines": 2-3 short lines with the exact details given',
+}
+
+
+def write_post(post, product, recent, extra=""):
+    facts = "; ".join(f'{f["en"]} ({f["mm"]})' for f in product["facts"]) if product else ""
+    sizes = ", ".join(f'{s["label"]} = {render.money(s["price"])} ကျပ်' for s in post.get("sizes", []))
+    prompt = f"""{WRITE_RULES}
+
+Category: {post['category']}
+Cat character in the picture: {post['character']} ({CHARS[post['character']]['desc']})
+Product: {product['key'] + ' – for ' + product['for'] if product else 'none (do not sell in this post)'}
+Allowed product facts: {facts or 'none'}
+Sizes and prices: {sizes or 'none'}
+Discount: {post.get('discount') or 'none'}
+Owner's instructions: {extra or 'none'}
+Recent headlines (do not repeat): {recent}
+
+Return JSON with: {FIELDS[post['category']]},
+"caption": the Facebook caption in Burmese (50-110 words, a few emojis, ends with how to order: Messenger, Yangon delivery, COD/KPay; include prices only if given),
+"pose": one natural happy cat pose in English that fits the picture (real cat behaviour only, e.g. slow blink while purring, kneading a blanket, peeking over a table edge)."""
+    out = ai.gemini_json(prompt, SETTINGS["gemini_model"])
+    post["text"] = {k: v for k, v in out.items() if k not in ("caption", "pose")}
+    post["caption"] = out.get("caption", "") + "\n\n" + " ".join(SETTINGS["hashtags"])
+    post["pose"] = out.get("pose") or "slow blink while purring, relaxed and happy"
+
+
+def pick_character(product, category):
+    if product:
+        return random.choice(product["character"])
+    used = [p.get("character") for p in all_posts()[-6:]]
+    return min(CHARS, key=lambda c: (used.count(c), random.random()))
+
+
+def make_post(category, when, product_key=None, discount=None, extra="", prices=None):
+    prices = prices if prices is not None else load_prices()
+    product = product_by_key(product_key) if product_key else None
+    if category in ("product", "sale", "new_arrival") and not product:
+        raise ValueError("product missing")
+    sizes = prices.get(product["sheet_name"], []) if product else []
+    if category in ("product", "sale", "new_arrival") and not sizes:
+        raise ValueError(f"{product['key']}: no price or no stock in OneDrive")
+    pid = now().strftime("%y%m%d%H%M%S") + f"{random.randint(10, 99)}"
+    post = {"id": pid, "category": category, "product": product["key"] if product else None, "when": when,
+            "status": "pending", "sizes": sizes[:2], "discount": discount, "extra": extra,
+            "character": pick_character(product, category)}
+    recent = [p.get("text", {}).get("headline") for p in all_posts()[-12:]]
+    write_post(post, product, recent, extra)
+    draw_and_render(post, product)
+    save_post(post)
+    preview(post)
+    return post
+
+
+def draw_and_render(post, product, image_note=""):
+    scene = OUT / f"{post['id']}_bg.jpg"
+    if image_note or not scene.exists():
+        ai.draw_scene(post["category"], post["character"], CHARS[post["character"]]["desc"], post["pose"],
+                      SETTINGS, scene, note=image_note)
+    render.render(post, product, f"../out/{scene.name}", SETTINGS, OUT / f"{post['id']}.jpg")
+    post["image"] = f"out/{post['id']}.jpg"
+
+
+def preview(post):
+    head = f"📝 {post['category'].upper()} • {when_text(post['when'])}\nID: {post['id']}\n\n"
+    tg.send_photo(OUT / f"{post['id']}.jpg", head + post["caption"], tg.post_buttons(post["id"]))
+
+
+# ---------- weekly plan ----------
+def plan():
+    prices = load_prices()
+    today = now().date()
+    week_idx = today.isocalendar()[1] % len(SETTINGS["week_plans"])
+    cats = SETTINGS["week_plans"][week_idx]
+    days_to_monday = (7 - today.weekday()) % 7 or 7
+    monday = today + dt.timedelta(days=days_to_monday)
+    featured = [p.get("product") for p in all_posts() if p.get("product")]
+    in_stock = [p for p in PRODUCTS if prices.get(p["sheet_name"])]
+    tg.send("🗓 နောက်တစ်ပတ်အတွက် post တွေ ပြင်ဆင်နေပါပြီ… ခဏစောင့်ပေးပါ 🐾")
+    for slot, cat in zip(SETTINGS["post_slots"], cats):
+        h, m = map(int, slot["time"].split(":"))
+        when = dt.datetime.combine(monday + dt.timedelta(days=slot["weekday"]), dt.time(h, m), TZ).isoformat()
+        key = None
+        if cat == "product":
+            if not in_stock:
+                cat = "cute"
+            else:
+                key = min(in_stock, key=lambda p: (featured.count(p["key"]), random.random()))["key"]
+                featured.append(key)
+        try:
+            make_post(cat, when, key, prices=prices)
+        except Exception as e:
+            traceback.print_exc()
+            tg.send(f"⚠️ {cat} post လုပ်လို့ မရပါ: {str(e)[:200]}")
+    tg.send("✅ ပြီးပါပြီ။ ပုံတစ်ပုံချင်းစီအောက်က ✅ Approve / ✏️ Revise / ❌ Reject ကို နှိပ်ပေးပါ။")
+
+
+# ---------- Telegram handling ----------
+HELP = """🐾 Mi Mee bot အသုံးပြုနည်း
+• ပုံအောက်က ✅ Approve နှိပ်ရင် သတ်မှတ်ချိန်မှာ Facebook ပေါ် တင်ပါမယ်
+• ✏️ Revise နှိပ်ပြီး ဘာပြင်ချင်လဲ ရေးပို့ပါ
+• Post အသစ်လိုရင် စာရိုက်ပို့ရုံပါ၊ ဥပမာ
+  "Kitten 10% လျှော့ဈေး ဒီဇင်ဘာ ၃၁ ထိ"
+  "Hair & Skin ပစ္စည်းအသစ် ရောက်ပြီ ဒီနေ့ညတင်"
+  "ဇန်နဝါရီ ၁ ဆိုင်ပိတ်မယ် ကြေညာပေး"
+• /list – တင်ဖို့ စောင့်နေတဲ့ post များ"""
+
+
+def parse_request(text):
+    names = ", ".join(p["key"] for p in PRODUCTS)
+    prompt = f"""A shop owner sent this message to her posting bot (Burmese or English): "{text}"
+Today is {now().strftime('%Y-%m-%d %A %H:%M')} (Yangon). Products: {names}.
+Decide what post she wants. Return JSON:
+{{"category": one of "product","sale","new_arrival","announcement","education","meme","cute" or "none" if it is not a post request,
+ "product": exact product name from the list or null, "discount": integer percent or null,
+ "when": "YYYY-MM-DD HH:MM" Yangon time she wants it posted, or "now" if soon/today/not said,
+ "details": her details in short Burmese (dates, what to announce, sale end date) }}"""
+    return ai.gemini_json(prompt, SETTINGS["gemini_model"])
+
+
+def revise(post, note):
+    product = product_by_key(post.get("product"))
+    prompt = f"""{WRITE_RULES}
+Here is a post (JSON): {json.dumps({k: post[k] for k in ('category', 'text', 'caption', 'pose')}, ensure_ascii=False)}
+Allowed product facts: {'; '.join(f['en'] for f in product['facts']) if product else 'none'}
+The owner asked for this change: "{note}"
+Return JSON: {{"text": updated text object with the same keys, "caption": updated caption,
+ "redraw_image": true only if she wants the picture/cat/pose/colour changed, "pose": pose for the new picture,
+ "character": one of Mango, Luna, Snowy, Bobo if she asked for a different cat else the same,
+ "image_note": short English instruction for the picture change or ""}}"""
+    out = ai.gemini_json(prompt, SETTINGS["gemini_model"])
+    post["text"] = out.get("text") or post["text"]
+    post["caption"] = out.get("caption") or post["caption"]
+    if out.get("character") in CHARS:
+        post["character"] = out["character"]
+    note_img = ""
+    if out.get("redraw_image"):
+        post["pose"] = out.get("pose") or post["pose"]
+        note_img = out.get("image_note") or note
+    post.setdefault("notes", []).append(note)
+    draw_and_render(post, product, image_note=note_img)
+    post["status"] = "pending"
+    save_post(post)
+    preview(post)
+
+
+def handle(update, state):
+    cid = tg.chat_id()
+    if "callback_query" in update:
+        cq = update["callback_query"]
+        if str(cq["message"]["chat"]["id"]) != cid:
+            return
+        act, pid = cq["data"].split(":", 1)
+        post = get_post(pid)
+        if not post:
+            tg.answer(cq["id"], "မတွေ့ပါ")
+            return
+        if act == "ok":
+            post["status"] = "approved"
+            save_post(post)
+            tg.answer(cq["id"], "Approved ✅")
+            tg.send(f"✅ Approved – {when_text(post['when'])} မှာ Facebook ပေါ် တင်ပါမယ် (ID {pid})")
+        elif act == "no":
+            post["status"] = "rejected"
+            save_post(post)
+            tg.answer(cq["id"], "Rejected")
+            tg.send(f"❌ Rejected (ID {pid})")
+        elif act == "rv":
+            state["awaiting_revision"] = pid
+            tg.answer(cq["id"])
+            tg.send(f"✏️ ဘာပြင်ချင်လဲ ရေးပို့ပေးပါ (ID {pid})\nဥပမာ – ခေါင်းစဉ်ကို ပိုတိုစေချင်တယ် / ကြောင်ကို Luna ပြောင်းပါ / ကြောင်က အိပ်နေတဲ့ပုံ လုပ်ပါ")
+        return
+    msg = update.get("message") or {}
+    text = (msg.get("text") or "").strip()
+    if not text:
+        return
+    if not cid:
+        tg.send(f"👋 သင့် Chat ID က {msg['chat']['id']} ပါ။ GitHub → Settings → Secrets မှာ TELEGRAM_CHAT_ID အဖြစ် ထည့်ပေးပါ။", cid=msg["chat"]["id"])
+        return
+    if str(msg["chat"]["id"]) != cid:
+        return
+    if text.startswith("/start") or text.startswith("/help"):
+        tg.send(HELP)
+        return
+    if text.startswith("/list"):
+        rows = [f"• {p['id']} {p['category']} – {when_text(p['when'])} – {p['status']}" for p in all_posts()
+                if p.get("status") in ("pending", "approved")]
+        tg.send("\n".join(rows) or "စောင့်နေတဲ့ post မရှိပါ")
+        return
+    if state.get("awaiting_revision"):
+        pid = state.pop("awaiting_revision")
+        post = get_post(pid)
+        if post:
+            tg.send("🔁 ပြင်နေပါတယ်… ခဏစောင့်ပေးပါ")
+            revise(post, text)
+            return
+    req = parse_request(text)
+    if req.get("category") in (None, "none"):
+        tg.send(HELP)
+        return
+    when = req.get("when") or "now"
+    if when == "now":
+        t = now() + dt.timedelta(minutes=20)
+    else:
+        try:
+            t = dt.datetime.strptime(when, "%Y-%m-%d %H:%M").replace(tzinfo=TZ)
+        except ValueError:
+            t = now() + dt.timedelta(minutes=20)
+    tg.send("🎨 Post အသစ် လုပ်နေပါတယ်… ၁–၂ မိနစ်လောက် စောင့်ပေးပါ")
+    make_post(req["category"], t.isoformat(), req.get("product"), req.get("discount"), extra=req.get("details") or text)
+
+
+def publish_due():
+    url = os.environ.get("MAKE_FB_URL", "").strip()
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+    for post in all_posts():
+        if post.get("status") != "approved" or dt.datetime.fromisoformat(post["when"]) > now():
+            continue
+        img = f"https://raw.githubusercontent.com/{repo}/main/{post['image']}"
+        try:
+            r = requests.post(url, json={"key": os.environ.get("MAKE_KEY", ""), "image_url": img,
+                                         "message": post["caption"]}, timeout=180)
+            r.raise_for_status()
+            post["status"] = "posted"
+            post["posted_at"] = now().isoformat()
+            tg.send(f"🎉 Facebook ပေါ် တင်ပြီးပါပြီ (ID {post['id']})")
+        except Exception as e:
+            post["status"] = "error"
+            tg.send(f"⚠️ Facebook တင်လို့ မရပါ (ID {post['id']}): {str(e)[:200]}\nMake ထဲမှာ စစ်ပေးပါ")
+        save_post(post)
+
+
+def poll():
+    state = load_json(DATA / "state.json", {"tg_offset": 0})
+    for u in tg.updates(state.get("tg_offset", 0)):
+        state["tg_offset"] = u["update_id"] + 1
+        save_json(DATA / "state.json", state)
+        try:
+            handle(u, state)
+        except Exception as e:
+            traceback.print_exc()
+            tg.send(f"⚠️ အမှားတစ်ခု ဖြစ်သွားပါတယ်: {str(e)[:200]}")
+        save_json(DATA / "state.json", state)
+    if tg.chat_id():
+        publish_due()
+
+
+def demo():
+    """Render each template with a sample background (no API calls)."""
+    sample = ROOT / "out" / "_demo_bg.jpg"
+    if not sample.exists():
+        print("put any picture at out/_demo_bg.jpg first")
+        return
+    prices = load_json(CFG / "prices_fallback.json", {})
+    fit = product_by_key("Regular Fit 32")
+    kit = product_by_key("Kitten")
+    hs = product_by_key("Hair & Skin Care")
+    posts = [
+        ({"id": "demo_product", "category": "product", "character": "Mango", "sizes": prices["Fit"],
+          "text": {"headline": "ကြောင်လေး *ဝလာမှာ* စိုးရိမ်နေလား?", "subtext": "ကိုယ်အလေးချိန် မျှတအောင် ထိန်းပေးတဲ့ အစာ"}}, fit),
+        ({"id": "demo_sale", "category": "sale", "character": "Bobo", "sizes": prices["Kitten"], "discount": 10,
+          "text": {"headline": "အထူး လျှော့ဈေး", "until": "ဒီဇင်ဘာ ၃၁ ထိသာ"}}, kit),
+        ({"id": "demo_education", "category": "education", "character": "Luna",
+          "text": {"headline": "ကြောင်လေး *ရေများများ* သောက်အောင်", "subtext": "ကျန်းမာတဲ့ ကြောင်လေး၊ ပျော်ရွှင်တဲ့ အိမ်",
+                   "tips": ["ရေခွက်ကို အစာခွက်နဲ့ ဝေးဝေး ထားပါ", "ရေကို နေ့တိုင်း လဲပေးပါ", "ရေခွက် ၂–၃ ခု ခွဲထားပါ", "ကျယ်ပြီး တိမ်တဲ့ ခွက်ကို သုံးပါ"]}}, None),
+        ({"id": "demo_new", "category": "new_arrival", "character": "Snowy", "sizes": prices["Hair & Skin"],
+          "text": {"headline": "ပစ္စည်းအသစ် *ရောက်ပြီ!*", "subtext": "အမွေးနဲ့ အရေပြား ကျန်းမာစေ"}}, hs),
+        ({"id": "demo_announce", "category": "announcement", "character": "Mango",
+          "text": {"headline": "နှစ်သစ်ကူး *ပိတ်ရက်*", "lines": ["ဆိုင်ပိတ်ရက် – ဒီဇင်ဘာ ၃၁ နဲ့ ဇန်နဝါရီ ၁", "ပြန်ပို့မယ့်ရက် – ဇန်နဝါရီ ၂"]}}, None),
+        ({"id": "demo_meme", "category": "meme", "character": "Mango",
+          "text": {"headline": "အစာခွက် ဗလာ ဖြစ်နေတာ *၅ မိနစ်* ရှိပြီ…", "bubble": "ငါ့ကို *ဘယ်သူမှ* မချစ်ကြတော့ဘူး"}}, None),
+    ]
+    for post, prod in posts:
+        render.render(post, prod, "../out/_demo_bg.jpg", SETTINGS, OUT / f"{post['id']}.jpg")
+        print("rendered", post["id"])
+
+
+if __name__ == "__main__":
+    {"plan": plan, "poll": poll, "demo": demo}[sys.argv[1]]()
