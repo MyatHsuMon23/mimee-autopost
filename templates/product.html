@@ -32,7 +32,7 @@ h1{position:absolute;top:190px;left:90px;right:90px;text-align:center;font-size:
 .b{display:flex;align-items:center;gap:18px;margin-bottom:24px}
 .b .ic{flex:0 0 108px;height:108px;border-radius:50%;background:#fff;border:5px solid var(--navy);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 6px rgba(255,255,255,.7),0 8px 16px rgba(0,0,0,.18)}
 .b .ic svg{width:56px}
-.b .t{text-shadow:none}
+.b .t{text-shadow:none;background:rgba(255,255,255,.9);border-radius:18px;padding:8px 18px 6px;box-shadow:0 4px 12px rgba(0,0,0,.10)}
 .b .t b{display:block;font-family:'Noto Sans Myanmar';font-weight:700;font-size:33px;line-height:1.2;white-space:nowrap;color:#1D3A6E}
 .b .t > span{display:block;white-space:nowrap;font-family:'Noto Sans Myanmar';font-weight:700;font-size:26px;line-height:1.45;color:#2B2B2B}
 .script{position:absolute;right:30px;top:505px;font-family:'Caveat';font-size:46px;line-height:1.05;color:var(--navy);transform:rotate(-6deg);text-align:center;text-shadow:0 0 10px #fff}
@@ -93,7 +93,7 @@ h1{top:170px} .spark{top:200px}
 <div class="brandlogo"><img src="{{BRAND_IMG}}"></div>
 <div class="spark sl"><i></i><i></i><i></i></div><div class="spark sr"><i></i><i></i><i></i></div>
 <h1 class="head" data-t data-max="250">{{HEADLINE}}</h1>
-<div class="sub">— <span data-t>{{SUBTEXT}}</span> <b class="en">{{TITLE_EN}}</b> —</div>
+<div class="sub">— <span data-t>{{SUBTEXT}}</span> <b class="en" style="white-space:nowrap">{{TITLE_EN}}&nbsp;—</b></div>
 <div class="ben">{{BENEFITS}}</div>
 <div class="bag"><img src="{{BAG_IMG}}"><div>{{BAG_LABEL}}</div></div>
 {{PACK}}
@@ -108,5 +108,10 @@ document.querySelectorAll("[data-t]").forEach(function(el){var on=false;
   if(s)on=true;var c=on;if(e||(s&&w.length>1&&w.slice(1).indexOf("*")>-1))on=false;w=w.replace(/\*/g,"");
   return "<span style=\"white-space:nowrap\""+(c?" class=hl":"")+">"+w+"</span>"}).join(" ")});
 document.fonts.ready.then(function(){document.querySelectorAll("[data-max]").forEach(function(el){var m=+el.getAttribute("data-max"),f=parseFloat(getComputedStyle(el).fontSize);
-while(el.offsetHeight>m&&f>30){f-=2;el.style.fontSize=f+"px";}});});
+while(el.offsetHeight>m&&f>30){f-=2;el.style.fontSize=f+"px";}});
+/* stack: subtitle right under the title, facts right under the subtitle (no big gaps) */
+var h=document.querySelector("h1"),sub=document.querySelector(".sub"),ben=document.querySelector(".ben");
+if(h&&sub){var y=h.offsetTop+h.offsetHeight+14;sub.style.top=y+"px";
+ if(ben&&!document.body.classList.contains("lc")){ben.style.top=Math.max(y+sub.offsetHeight+34,430)+"px";}
+ if(ben&&document.body.classList.contains("lc")){ben.style.top=(y+sub.offsetHeight+26)+"px";}}});
 </script></body></html>

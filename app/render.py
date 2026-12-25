@@ -1,5 +1,6 @@
 """Put Burmese text, logo, real bag, repack photo and prices on top of the GPT background."""
 import html as H
+import re
 import pathlib
 import random
 
@@ -83,7 +84,12 @@ def build(post, product, scene_path, settings):
     bag = f"{A}/products/{product['bag']}" if product else ""
     if cat == "product":
         v["LAYOUT"] = post.get("layout", "")
-        v.update(HEADLINE=esc(t.get("headline")), SUBTEXT=esc(t.get("subtext")), TITLE_EN=esc(product["key"]),
+        sub = t.get("subtext") or ""
+        for nm in sorted({product["key"], product["key"].replace("Regular ", ""), product["sheet_name"]}, key=len, reverse=True):
+            sub = sub.replace(nm, "")
+        sub = re.sub(r"\s{2,}", " ", sub).strip(" ,၊။—-")
+        sub = re.sub(r"^(က|ဟာ|သည်)\s+", "", sub)
+        v.update(HEADLINE=esc(t.get("headline")), SUBTEXT=esc(sub), TITLE_EN=esc(product["key"]),
                  BENEFITS="".join(f'<div class=b><div class=ic>{ICONS.get(f["icon"], ICONS["coat"])}</div><div class=t><b>{esc(f["en"])}</b><span data-t>{esc(f["mm"])}</span></div></div>' for f in product["facts"][:3]),
                  BAG_IMG=bag, BAG_LABEL="", PRICES=price_pills(sizes),
                  PACK=(f'<div class="pack"><img src="{A}/products/{product["pack"]}"><div>ခွဲထုပ် {esc(" / ".join(s["label"] for s in reversed(sizes[:2])))}</div></div>' if product.get("pack") else ""))
@@ -183,7 +189,7 @@ def render(post, product, scene_path, settings, out_path):
     acc = pick_accent(post["category"], (T / scene_path).resolve())
     txt = pick_text_colour((T / scene_path).resolve())
     if txt:
-        css = f"h1,.sub,.b .t b,.name,.mm{{color:{txt} !important}}"
+        css = f"h1,.sub,.name,.mm{{color:{txt} !important}}"
         page_html = page_html.replace("</head>", f"<style>{css}</style></head>", 1)
     if acc:
         page_html = page_html.replace("</head>", f"<style>.hl{{color:{acc} !important}}</style></head>", 1) if "</head>" in page_html \

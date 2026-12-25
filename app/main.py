@@ -161,7 +161,7 @@ Every sentence must make clear sense and fit this post's topic and picture; no r
 Return ONLY valid JSON."""
 
 FIELDS = {
-    "product": '"headline": hook question or line about the cat owner\'s worry (max 8 words), "subtext": short line saying what the food does and who it is for (max 9 words)',
+    "product": '"headline": hook question or line about the cat owner\'s worry (max 8 words), "subtext": short line saying what the food does and who it is for (max 9 words; do NOT write the product name, it is added after your text automatically)',
     "education": '"headline": title for the given topic (max 6 words), "subtext": one short friendly line (max 7 words), "tips": exactly 4 tips (each one clear, helpful sentence, max 14 words) that say ONLY what the given verified points say, in natural Burmese. Do not add any other advice, numbers or claims',
     "meme": '"headline": the set-up: a REAL, funny everyday moment every Burmese cat owner has lived (max 9 words), "bubble": the cat\'s punchline (max 6 words). Write like a witty Yangon friend posting on Facebook, natural spoken Burmese with slang if it fits, never stiff or robotic, never explain the joke. Good examples (do not copy, write new ones): headline "၅ မိနစ်လောက်ပဲ အပြင်ထွက်သွားတာ…" bubble "၃ နှစ်လောက် ပျောက်သွားတယ်ထင်နေပြီ 😿"; headline "ဗိုက်ကို ပွတ်ခွင့်ပေးတယ်ထင်ပြီး လက်လှမ်းလိုက်တာ…" bubble "ထောင်ချောက်ပါ 😼"; headline "ဈေးကြီးတဲ့ ကြောင်အိပ်ရာ ဝယ်ပေးလိုက်တယ်" bubble "သေတ္တာခွံက ပိုကောင်းတယ် 📦"',
     "cute": '"headline": a sweet warm line about life with a cat (max 9 words), "bubble": what the cat "says" (max 6 words)',
