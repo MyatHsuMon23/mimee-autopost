@@ -495,6 +495,15 @@ def handle(update, state):
         return
     msg = update.get("message") or {}
     text = (msg.get("text") or msg.get("caption") or "").strip()  # a photo with a caption counts too
+    voice = msg.get("voice") or msg.get("audio")
+    if not text and voice and str(msg["chat"]["id"]) == cid:
+        try:
+            audio = tg.download_file(voice["file_id"])
+            text = ai.transcribe(audio, voice.get("mime_type") or "audio/ogg", SETTINGS)
+            tg.send(f"🎙️ ကြားရတာ: {text}")
+        except Exception as e:
+            tg.send(f"⚠️ အသံကို နားမလည်ပါ၊ စာရိုက်ပို့ပေးပါ ({str(e)[:100]})")
+            return
     if not text:
         return
     if not cid:

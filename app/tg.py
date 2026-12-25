@@ -71,3 +71,9 @@ def remove_buttons(message_id):
 
 def delete(message_id):
     return _post("deleteMessage", {"chat_id": chat_id(), "message_id": message_id})
+
+
+def download_file(file_id):
+    info = requests.get(_url("getFile"), params={"file_id": file_id}, timeout=60).json()["result"]
+    url = f"https://api.telegram.org/file/bot{os.environ['TELEGRAM_BOT_TOKEN']}/{info['file_path']}"
+    return requests.get(url, timeout=120).content

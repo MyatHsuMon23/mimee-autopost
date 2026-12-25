@@ -74,6 +74,19 @@ def write_json(prompt, settings):
     raise RuntimeError(" | ".join(errors))
 
 
+def transcribe(audio_bytes, mime, settings):
+    """Turn a Burmese (or English) voice message into text with Gemini."""
+    key = os.environ["GEMINI_API_KEY"]
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{settings['gemini_model']}:generateContent?key={key}"
+    body = {"contents": [{"role": "user", "parts": [
+        {"inline_data": {"mime_type": mime, "data": base64.b64encode(audio_bytes).decode()}},
+        {"text": "Transcribe this voice message exactly, in the language spoken (usually Burmese, in Burmese Unicode). "
+                 "Return only the transcribed text, nothing else."}]}]}
+    r = requests.post(url, json=body, timeout=120)
+    r.raise_for_status()
+    return r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+
+
 def draw_scene(category, character, char_desc, pose, settings, out_path, note=""):
     key = os.environ["OPENAI_API_KEY"]
     prompt = (f"The reference image is a character sheet of ONE specific cat named {character}. Draw exactly this same cat: "
