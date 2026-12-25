@@ -13,6 +13,7 @@ h1{position:absolute;left:60px;right:60px;top:190px;font-size:74px;line-height:1
 .scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center}
 .rays{display:none}
 .topfade{position:absolute;left:0;right:0;top:0;height:520px;background:linear-gradient(#DCEAFB 45%,#DCEAFB00)}
+.list{font-size:32px}.list .chk{font-size:inherit;line-height:1.45}
 </style></head><body><img class="scene" src="{{SCENE}}"><div class="logo">{{LOGO}}</div>
 {{PAWS}}
 
@@ -20,8 +21,7 @@ h1{position:absolute;left:60px;right:60px;top:190px;font-size:74px;line-height:1
 <h1 class="head" data-t data-max="270">{{HEADLINE}}</h1>
 
 <div class="sub"><span>{{SUBLINE}}</span>{{HEART}}</div>
-<div class="list blob">{{TIPS}}</div>
+<div class="list blob" data-max="620">{{TIPS}}</div>
 <div class="abs" style="right:90px;top:560px;width:70px;z-index:5">{{HEART_NAVY}}</div>
 
-<div class="tag">{{PAW_W}}<span>{{TAG}}</span></div>
 {{WRAP}}</body></html>

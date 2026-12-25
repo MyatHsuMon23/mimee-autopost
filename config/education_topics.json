@@ -1,53 +1,97 @@
 [
- {"topic": "Helping cats drink more water", "points": [
+ {
+  "topic": "Helping cats drink more water",
+  "points": [
    "Place water bowls away from the food bowl and the litter box",
    "Refresh the water every day and wash the bowl",
    "Put more than one water bowl around the house",
    "Wide, shallow bowls are comfortable because whiskers do not touch the sides",
-   "Wet food also adds water to the diet"]},
- {"topic": "Hairballs", "points": [
+   "Wet food also adds water to the diet"
+  ]
+ },
+ {
+  "topic": "Hairballs",
+  "points": [
    "Brushing your cat regularly removes loose hair before it is swallowed",
    "Long-haired cats need brushing more often",
    "Hairball-control diets can help hair pass through the gut",
-   "Frequent vomiting, not eating or constipation needs a vet visit"]},
- {"topic": "A happy litter box", "points": [
+   "Frequent vomiting, not eating or constipation needs a vet visit"
+  ],
+  "character": "Snowy"
+ },
+ {
+  "topic": "A happy litter box",
+  "points": [
    "Scoop the litter box every day",
    "Keep the box in a quiet place, away from food and water",
    "A common guide is one box per cat plus one extra",
-   "Straining or peeing outside the box can be a health problem: see a vet"]},
- {"topic": "Keeping a healthy weight", "points": [
+   "Straining or peeing outside the box can be a health problem: see a vet"
+  ]
+ },
+ {
+  "topic": "Keeping a healthy weight",
+  "points": [
    "Follow the feeding guide on the food pack and measure portions",
    "Treats should be only a small part of daily food",
    "Play with your cat every day so it stays active",
-   "Ask a vet what the right weight is for your cat"]},
- {"topic": "Kitten care basics", "points": [
+   "Ask a vet what the right weight is for your cat"
+  ],
+  "character": "Mango"
+ },
+ {
+  "topic": "Kitten care basics",
+  "points": [
    "Kittens need food made for kittens while they grow",
    "Feed kittens small meals several times a day",
    "Take kittens to the vet for vaccinations",
-   "Gentle play and handling helps kittens become friendly"]},
- {"topic": "Happy indoor cats", "points": [
+   "Gentle play and handling helps kittens become friendly"
+  ],
+  "character": "Bobo"
+ },
+ {
+  "topic": "Happy indoor cats",
+  "points": [
    "Give your cat places to climb and high spots to rest",
    "A scratching post protects your furniture",
    "Short play sessions every day keep indoor cats active",
-   "A window view keeps cats curious and entertained"]},
- {"topic": "Caring for long-haired cats", "points": [
+   "A window view keeps cats curious and entertained"
+  ]
+ },
+ {
+  "topic": "Caring for long-haired cats",
+  "points": [
    "Brush long-haired cats every day to prevent tangles",
    "Check the coat for knots behind the ears and under the legs",
    "Regular brushing also reduces hairballs",
-   "Ask a groomer or vet for help with large mats"]},
- {"topic": "Keeping cats cool in hot weather", "points": [
+   "Ask a groomer or vet for help with large mats"
+  ],
+  "character": "Snowy"
+ },
+ {
+  "topic": "Keeping cats cool in hot weather",
+  "points": [
    "Always keep fresh water available",
    "Give your cat a shady, cool place to rest",
    "Never leave a cat in a closed car",
-   "Heavy panting or weakness in heat needs a vet right away"]},
- {"topic": "Changing to a new food", "points": [
+   "Heavy panting or weakness in heat needs a vet right away"
+  ]
+ },
+ {
+  "topic": "Changing to a new food",
+  "points": [
    "Change food slowly over about 7 to 10 days",
    "Mix a little of the new food with the old food at first",
    "Increase the new food a bit more each day",
-   "If your cat has vomiting or diarrhoea, slow down and ask a vet"]},
- {"topic": "Dental care", "points": [
+   "If your cat has vomiting or diarrhoea, slow down and ask a vet"
+  ]
+ },
+ {
+  "topic": "Dental care",
+  "points": [
    "Bad breath can be a sign of dental problems",
    "Brushing with cat toothpaste helps keep teeth clean",
    "Never use human toothpaste for cats",
-   "A vet can check your cat's teeth during regular visits"]}
+   "A vet can check your cat's teeth during regular visits"
+  ]
+ }
 ]

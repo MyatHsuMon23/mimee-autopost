@@ -155,7 +155,7 @@ Return ONLY valid JSON."""
 
 FIELDS = {
     "product": '"headline": hook question or line about the cat owner\'s worry (max 8 words), "subtext": short line saying what the food does and who it is for (max 9 words)',
-    "education": '"headline": title for the given topic (max 6 words), "subtext": one short friendly line (max 7 words), "tips": exactly 4 short tips (each max 7 words) that say ONLY what the given verified points say, in natural Burmese. Do not add any other advice, numbers or claims',
+    "education": '"headline": title for the given topic (max 6 words), "subtext": one short friendly line (max 7 words), "tips": exactly 4 tips (each one clear, helpful sentence, max 14 words) that say ONLY what the given verified points say, in natural Burmese. Do not add any other advice, numbers or claims',
     "meme": '"headline": the set-up: a REAL, funny everyday moment every Burmese cat owner has lived (max 9 words), "bubble": the cat\'s punchline (max 6 words). Write like a witty Yangon friend posting on Facebook, natural spoken Burmese with slang if it fits, never stiff or robotic, never explain the joke. Good examples (do not copy, write new ones): headline "၅ မိနစ်လောက်ပဲ အပြင်ထွက်သွားတာ…" bubble "၃ နှစ်လောက် ပျောက်သွားတယ်ထင်နေပြီ 😿"; headline "ဗိုက်ကို ပွတ်ခွင့်ပေးတယ်ထင်ပြီး လက်လှမ်းလိုက်တာ…" bubble "ထောင်ချောက်ပါ 😼"; headline "ဈေးကြီးတဲ့ ကြောင်အိပ်ရာ ဝယ်ပေးလိုက်တယ်" bubble "သေတ္တာခွံက ပိုကောင်းတယ် 📦"',
     "cute": '"headline": a sweet warm line about life with a cat (max 9 words), "bubble": what the cat "says" (max 6 words)',
     "sale": '"headline": short ribbon text for the sale (max 4 words), "until": the end date in Burmese as given (or empty)',
@@ -235,7 +235,7 @@ Recent headlines (do not repeat): {recent}
 
 Return JSON with: {FIELDS[post['category']]},
 "caption": the Facebook caption body in Burmese (40-90 words) in 2-4 short paragraphs. Make it cute and eye-catching with 5-8 fitting emojis
- (e.g. 🐱😻🐾💕✨🍽️💧🎉), put an emoji at the start of most lines. Do NOT write prices, delivery, payment or how-to-order lines:
+ (e.g. 🐱😻🐾💕✨💧🎉😺; never use 🍽️), put an emoji at the start of most lines. Do NOT write prices, delivery, payment or how-to-order lines:
  they are added automatically after your text.
 "pose": one natural happy cat pose in English that fits the picture (real cat behaviour only, e.g. slow blink while purring, kneading a blanket, peeking over a table edge)."""
     out = gemini_clean(prompt)
@@ -244,7 +244,7 @@ Return JSON with: {FIELDS[post['category']]},
     else:
         out = strip_vocative(out)
     post["text"] = {k: v for k, v in out.items() if k not in ("caption", "pose")}
-    post["caption_body"] = out.get("caption", "")
+    post["caption_body"] = out.get("caption", "").replace("🍽️", "").replace("🍽", "")
     post["caption"] = build_caption(post)
     post.setdefault("pose", pick_pose(post["category"]))
 
@@ -333,6 +333,8 @@ def make_post(category, when, product_key=None, discount=None, extra="", prices=
         used = [p.get("edu_topic") for p in all_posts()]
         t = min(topics, key=lambda t: (used.count(t["topic"]), random.random()))
         post["edu_topic"] = t["topic"]
+        if t.get("character"):
+            post["character"] = t["character"]
         post["edu"] = f"Topic: {t['topic']}. Points: " + " | ".join(t["points"])
     recent = [p.get("text", {}).get("headline") for p in all_posts()[-12:]]
     write_post(post, product, recent, extra)

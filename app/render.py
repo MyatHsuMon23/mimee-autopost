@@ -143,6 +143,33 @@ def pick_accent(category, scene_file):
     return "#%02x%02x%02x" % ACCENTS[best]
 
 
+def _lum(rgb):
+    def ch(c):
+        c = c / 255
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = rgb
+    return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b)
+
+
+def pick_text_colour(scene_file):
+    """Headline colour with the best contrast against the wall behind it (navy, dark brown or white)."""
+    try:
+        from PIL import Image
+        im = Image.open(scene_file).convert("RGB")
+        w, h = im.size
+        bg = im.crop((0, int(h * 0.05), w, int(h * 0.42))).resize((1, 1)).getpixel((0, 0))
+    except Exception:
+        return None
+    cands = {"#1D3A6E": (29, 58, 110), "#3A2418": (58, 36, 24), "#FFFFFF": (255, 255, 255)}
+    if bg[2] > bg[0] + 25:      # bluish wall: navy blends in, use charcoal
+        return "#262626" if _lum(bg) > 0.25 else "#FFFFFF"
+    lb = _lum(bg)
+    ratio = lambda c: (max(lb, _lum(c)) + 0.05) / (min(lb, _lum(c)) + 0.05)
+    if ratio(cands["#1D3A6E"]) >= 5.5:
+        return "#1D3A6E"
+    return max(cands, key=lambda k: ratio(cands[k]))
+
+
 def render(post, product, scene_path, settings, out_path):
     from playwright.sync_api import sync_playwright
     name, vals = build(post, product, scene_path, settings)
@@ -150,6 +177,10 @@ def render(post, product, scene_path, settings, out_path):
     for k, x in vals.items():
         page_html = page_html.replace("{{" + k + "}}", str(x))
     acc = pick_accent(post["category"], (T / scene_path).resolve())
+    txt = pick_text_colour((T / scene_path).resolve())
+    if txt:
+        css = f"h1,.sub,.b .t b,.name,.mm{{color:{txt} !important}}"
+        page_html = page_html.replace("</head>", f"<style>{css}</style></head>", 1)
     if acc:
         page_html = page_html.replace("</head>", f"<style>.hl{{color:{acc} !important}}</style></head>", 1) if "</head>" in page_html \
             else page_html.replace("</style>", f".hl{{color:{acc} !important}}</style>", 1)
