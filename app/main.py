@@ -482,7 +482,7 @@ def handle(update, state):
         elif act == "rv":
             state["awaiting_revision"] = pid
             tg.answer(cq["id"])
-            tg.edit_caption(mid, f"✏️ ပြင်နေဆဲ (ပုံအသစ် ပို့ပေးပါမယ်)\nID: {pid}\n\n" + post["caption"])
+            tg.edit_caption(mid, f"✏️ ပြင်ဖို့ စောင့်နေပါတယ် – ဘာပြင်ချင်လဲ စာရိုက်ပို့ပေးပါ\nID: {pid}\n\n" + post["caption"])
             tg.send(f"✏️ ဘာပြင်ချင်လဲ ရေးပို့ပေးပါ (ID {pid})\nဥပမာ – ခေါင်းစဉ်ကို ပိုတိုစေချင်တယ် / ကြောင်ကို Luna ပြောင်းပါ / ကြောင်က အိပ်နေတဲ့ပုံ လုပ်ပါ")
         return
     msg = update.get("message") or {}
@@ -526,7 +526,7 @@ def handle(update, state):
         pid = state.pop("awaiting_revision")
         post = get_post(pid)
         if post:
-            tg.send("🔁 ပြင်နေပါတယ်… ခဏစောင့်ပေးပါ")
+            tg.send("🔁 ပြင်နေပါတယ်… ပုံအသစ် ၂–၃ မိနစ်အတွင်း ရောက်လာပါမယ်")
             revise(post, text)
             return
     req = parse_request(text)
