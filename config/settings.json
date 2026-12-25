@@ -37,7 +37,7 @@
    "cute"
   ]
  ],
- "gemini_model": "gemini-2.5-flash",
+ "gemini_model": "gemini-3.5-flash-lite",
  "image_model": "gpt-image-1.5",
  "image_quality": "medium",
  "footer": [
