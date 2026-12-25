@@ -486,7 +486,7 @@ def handle(update, state):
             tg.send(f"✏️ ဘာပြင်ချင်လဲ ရေးပို့ပေးပါ (ID {pid})\nဥပမာ – ခေါင်းစဉ်ကို ပိုတိုစေချင်တယ် / ကြောင်ကို Luna ပြောင်းပါ / ကြောင်က အိပ်နေတဲ့ပုံ လုပ်ပါ")
         return
     msg = update.get("message") or {}
-    text = (msg.get("text") or "").strip()
+    text = (msg.get("text") or msg.get("caption") or "").strip()  # a photo with a caption counts too
     if not text:
         return
     if not cid:
