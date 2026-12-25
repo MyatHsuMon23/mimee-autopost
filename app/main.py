@@ -52,6 +52,13 @@ def all_posts():
     return [load_json(f, {}) for f in sorted(POSTS.glob("*.json"))]
 
 
+def remove_images(post, keep_final=False):
+    """Delete a post's picture files to keep the repository small (the small post record stays)."""
+    names = [f"{post['id']}_bg.jpg"] + ([] if keep_final else [f"{post['id']}.jpg"])
+    for n in names:
+        (OUT / n).unlink(missing_ok=True)
+
+
 def save_post(p):
     save_json(POSTS / f"{p['id']}.json", p)
 
@@ -476,6 +483,7 @@ def handle(update, state):
             tg.edit_caption(mid, f"✅ APPROVED – {when_text(post['when'])} မှာ Facebook ပေါ် တင်ပါမယ်\nID: {pid}\n\n" + post["caption"])
         elif act == "no":
             post["status"] = "rejected"
+            remove_images(post)
             save_post(post)
             tg.answer(cq["id"], "Rejected")
             tg.delete(mid)
@@ -556,7 +564,20 @@ def publish_one(post):
             r.raise_for_status()
             post["status"] = "posted"
             post["posted_at"] = now().isoformat()
-            tg.send(f"🎉 Facebook ပေါ် တင်ပြီးပါပြီ (ID {post['id']})")
+            link = ""
+            try:
+                d = r.json()
+                pid = d.get("post_id") or d.get("id")
+                if pid:
+                    link = f"https://www.facebook.com/{pid}"
+                    post["fb_post_id"] = pid
+            except Exception:
+                pass
+            tg.send(f"🎉 Facebook ပေါ် တင်ပြီးပါပြီ (ID {post['id']})" +
+                    (f"\n🔗 {link}\nGroup တွေမှာ share လုပ်ဖို့ အောက်က caption ကို ကူးသုံးပါ 👇" if link else
+                     "\nGroup တွေမှာ share လုပ်ဖို့ အောက်က caption ကို ကူးသုံးပါ 👇"))
+            tg.send(post["caption"])
+            remove_images(post)  # Facebook keeps its own copy
         except Exception as e:
             post["status"] = "error"
             tg.send(f"⚠️ Facebook တင်လို့ မရပါ (ID {post['id']}): {str(e)[:200]}\nMake ထဲမှာ စစ်ပေးပါ")

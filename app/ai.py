@@ -107,7 +107,11 @@ def draw_scene(category, character, char_desc, pose, settings, out_path, note=""
             if r.status_code == 200:
                 d = r.json()["data"][0]
                 img = base64.b64decode(d["b64_json"]) if d.get("b64_json") else requests.get(d["url"], timeout=120).content
-                pathlib.Path(out_path).write_bytes(img)
+                from PIL import Image
+                import io
+                im = Image.open(io.BytesIO(img)).convert("RGB")
+                im.thumbnail((1080, 1620))
+                im.save(out_path, "JPEG", quality=88)  # ~300 KB instead of ~2 MB
                 print("image model used:", model)
                 return out_path
             last = f"{model}: {r.status_code} {r.text[:300]}"
