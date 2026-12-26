@@ -3,7 +3,7 @@
  "category": "education",
  "product": null,
  "when": "2026-12-31T19:00:00+06:30",
- "status": "approved",
+ "status": "scheduled",
  "sizes": [],
  "discount": null,
  "extra": "",
@@ -27,5 +27,6 @@
  "tg_message_id": 35,
  "notes": [
   "ခေါင်းစဉ်နဲ့ စာတန်းကြား နေရာလွတ် များနေတယ်။ ပုံက အကြောင်းအရာနဲ့ သိပ်မကိုက်ဘူး"
- ]
+ ],
+ "sent_at": "2026-12-26T13:26:53.179998+06:30"
 }
