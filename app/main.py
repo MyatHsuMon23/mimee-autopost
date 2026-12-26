@@ -165,6 +165,7 @@ FIELDS = {
     "education": '"headline": title for the given topic (max 6 words), "subtext": one short friendly line (max 7 words), "tips": exactly 4 tips (each one clear, helpful sentence, max 14 words) that say ONLY what the given verified points say, in natural Burmese. Do not add any other advice, numbers or claims',
     "meme": '"headline": the set-up: a REAL, funny everyday moment every Burmese cat owner has lived (max 9 words), "bubble": the cat\'s punchline (max 6 words). Write like a witty Yangon friend posting on Facebook, natural spoken Burmese with slang if it fits, never stiff or robotic, never explain the joke. Good examples (do not copy, write new ones): headline "၅ မိနစ်လောက်ပဲ အပြင်ထွက်သွားတာ…" bubble "၃ နှစ်လောက် ပျောက်သွားတယ်ထင်နေပြီ 😿"; headline "ဗိုက်ကို ပွတ်ခွင့်ပေးတယ်ထင်ပြီး လက်လှမ်းလိုက်တာ…" bubble "ထောင်ချောက်ပါ 😼"; headline "ဈေးကြီးတဲ့ ကြောင်အိပ်ရာ ဝယ်ပေးလိုက်တယ်" bubble "သေတ္တာခွံက ပိုကောင်းတယ် 📦"',
     "cute": '"headline": a sweet warm line about life with a cat (max 9 words), "bubble": what the cat "says" (max 6 words)',
+    "catalog": '"headline": catchy line inviting owners to choose the right Royal Canin for their cat (max 8 words), "subtext": short line, e.g. all 6 kinds available in 1kg and 400g (max 9 words)',
     "sale": '"headline": short ribbon text for the sale (max 4 words), "until": the end date in Burmese as given (or empty)',
     "new_arrival": '"headline": "ပစ္စည်းအသစ် *ရောက်ပြီ!*" or similar (max 4 words), "subtext": what it is for (max 7 words)',
     "announcement": '"headline": announcement title (max 5 words), "lines": 2-3 short lines with the exact details given',
@@ -240,7 +241,7 @@ def write_post(post, product, recent, extra=""):
 
 Category: {post['category']}
 Cat in the picture: {post['character'] if post['character'] in CHARS else 'a funny cat (not one of the shop cats; do not give it a name)'} - pose: {post.get('pose','')}
-Product: {product['key'] + ' – for ' + product['for'] if product else 'none (do not sell in this post)'}
+Product: {product['key'] + ' – for ' + product['for'] if product else ('ALL these Royal Canin foods together: ' + ', '.join(p['key'] + ' (' + p['for'] + ')' for p in PRODUCTS) if post['category'] == 'catalog' else 'none (do not sell in this post)')}
 Allowed product facts: {facts or 'none'}
 Sizes and prices: {sizes or 'none'}
 Discount: {post.get('discount') or 'none'}
@@ -289,6 +290,7 @@ POSES = {
              "rolling on its back on a rug, paws curled, playful"],
 }
 POSES["sale"] = POSES["product"]
+POSES["catalog"] = ["sitting proudly, tail curled around its paws, slow blink", "lying in a relaxed loaf, content", "sitting upright, head tilted, curious and happy"]
 POSES["new_arrival"] = POSES["product"]
 POSES["announcement"] = ["curled up asleep in a cosy bed", "sitting calmly, relaxed", "loaf position on a blanket, content"]
 
@@ -314,6 +316,13 @@ def build_caption(post):
         parts.append("\n".join(lines))
         labels = " နဲ့ ".join(sz["label"] for sz in sorted(sizes[:2], key=lambda x: -x["grams"]))
         parts.append(f"📦 မူရင်း Royal Canin 10kg အထုပ်ကြီးတွေကို ဝယ်ပြီး {labels} အဖြစ် ခွဲထုပ်ရောင်းတာပါရှင့်")
+        parts.append("🚚 ရန်ကုန်မြို့တွင်း အိမ်အရောက် ပို့ပေးပါတယ်\n💳 COD / KPay နဲ့ ငွေချေနိုင်ပါတယ်\n📩 Page Messenger ကနေ မှာယူနိုင်ပါတယ်")
+    if post["category"] == "catalog":
+        lines = ["💰 ဈေးနှုန်းများ"]
+        for it in post.get("catalog", []):
+            lines.append(f"▫️ {it['key']} – " + " / ".join(f"{z['label']} {render.money(z['price'])}" for z in it["sizes"][:2]) + " ကျပ်")
+        parts.append("\n".join(lines))
+        parts.append("📦 မူရင်း Royal Canin 10kg အထုပ်ကြီးတွေကို ဝယ်ပြီး 1kg နဲ့ 400g အဖြစ် ခွဲထုပ်ရောင်းတာပါရှင့်")
         parts.append("🚚 ရန်ကုန်မြို့တွင်း အိမ်အရောက် ပို့ပေးပါတယ်\n💳 COD / KPay နဲ့ ငွေချေနိုင်ပါတယ်\n📩 Page Messenger ကနေ မှာယူနိုင်ပါတယ်")
     tags = list(SETTINGS["hashtags"])
     if post.get("product") and post["category"] in ("product", "sale", "new_arrival"):
@@ -343,6 +352,11 @@ def make_post(category, when, product_key=None, discount=None, extra="", prices=
     post = {"id": pid, "category": category, "product": product["key"] if product else None, "when": when,
             "status": "pending", "sizes": sizes[:2], "discount": discount, "extra": extra,
             "character": pick_character(product, category), "pose": pick_pose(category)}
+    if category == "catalog":
+        post["catalog"] = [{"key": p["key"], "bag": p["bag"], "sizes": prices[p["sheet_name"]][:2]}
+                           for p in PRODUCTS if prices.get(p["sheet_name"])]
+        if not post["catalog"]:
+            raise ValueError("no products in stock in OneDrive")
     if category == "product":
         used = [p.get("layout", "") for p in all_posts() if p.get("category") == "product"][-2:]
         post["layout"] = min(["", "lb", "lc"], key=lambda l: (used.count(l), random.random()))
@@ -429,7 +443,7 @@ def parse_request(text):
     prompt = f"""A shop owner sent this message to her posting bot (Burmese or English): "{text}"
 Today is {now().strftime('%Y-%m-%d %A %H:%M')} (Yangon). Products: {names}.
 Decide what post she wants. Return JSON:
-{{"category": one of "product","sale","new_arrival","announcement","education","meme","cute" or "none" if it is not a post request,
+{{"category": one of "product","catalog","sale","new_arrival","announcement","education","meme","cute" or "none" if it is not a post request ("catalog" = one post showing ALL products together),
  "product": exact product name from the list or null, "discount": integer percent or null,
  "when": "YYYY-MM-DD HH:MM" Yangon time she wants it posted, or "now" if soon/today/not said,
  "details": her details in short Burmese (dates, what to announce, sale end date) }}"""

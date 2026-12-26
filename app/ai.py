@@ -18,6 +18,7 @@ STYLE = {
     "new_arrival": "bright room with a smooth soft lavender painted wall and plants. The top 35% is ONLY empty plain wall. Cat on the RIGHT side, from the middle down. Keep the left 50% simple (product info goes there).",
     "announcement": "bright cosy room with a smooth cream or soft yellow painted wall. The top 65% is ONLY empty plain wall (announcement text goes there). Cat small at the BOTTOM CENTRE, cosy.",
     "meme": "bright room with a smooth sunny yellow painted wall. The top 30% is ONLY empty plain wall (caption goes there). Cat large in the CENTRE-LEFT, lower 65%. Keep a little space on the right side for a speech bubble.",
+    "catalog": "cosy bright living room with a smooth WARM painted wall (cream, soft peach or butter-yellow; NOT blue, NOT grey). The cat is in the UPPER RIGHT part of the image (inside the top 42%, right 40%), whole cat visible. The top-left area is ONLY empty plain wall (title goes there). The lower 55% of the image is a simple plain floor or rug with nothing on it (a product card covers it).",
     "cute": "bright colourful cosy home with a smooth bright painted wall (aqua, peach or mint). The top 30% is ONLY empty plain wall. Cat large in the CENTRE, lower 65%.",
 }
 
