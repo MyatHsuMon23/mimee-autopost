@@ -606,21 +606,43 @@ def publish_due(min_late=0):
             publish_one(post)
 
 
+def git_refresh():
+    """Get the latest post statuses (approve/reject made by other runs) before publishing."""
+    import subprocess
+    if os.environ.get("GITHUB_ACTIONS"):
+        subprocess.run("git config http.version HTTP/1.1 && git stash -q; git pull -q --rebase; git stash pop -q",
+                       shell=True, cwd=ROOT)
+
+
+def start_timer():
+    """Restart the publish timer (it re-reads all approved posts)."""
+    import subprocess
+    if os.environ.get("GITHUB_ACTIONS") and os.environ.get("GH_TOKEN"):
+        subprocess.run("gh workflow run publish.yml", shell=True, cwd=ROOT)
+
+
 def publish_on_time():
-    """Runs ~35 min before each hour: waits and posts approved posts exactly on their minute."""
+    """Timer: sleeps until the next approved post and publishes it on the exact minute.
+    A GitHub job can live ~6 h, so for posts further away it sleeps 5 h and starts a fresh timer."""
     import time
-    publish_due()
-    soon = sorted((p for p in all_posts() if p.get("status") == "approved"
-                   and now() < dt.datetime.fromisoformat(p["when"]) <= now() + dt.timedelta(minutes=75)),
-                  key=lambda p: p["when"])
-    for post in soon:
-        wait = (dt.datetime.fromisoformat(post["when"]) - now()).total_seconds()
-        print(f"waiting {int(wait)}s for post {post['id']}")
-        if wait > 0:
-            time.sleep(wait)
-        post = get_post(post["id"])
-        if post and post.get("status") == "approved":
-            publish_one(post)
+    started = time.time()
+    while True:
+        git_refresh()
+        publish_due()
+        git_save("published")
+        nxt = sorted((p for p in all_posts() if p.get("status") == "approved"), key=lambda p: p["when"])
+        if not nxt:
+            print("no approved posts; timer stops (a new approval restarts it)")
+            return
+        wait = (dt.datetime.fromisoformat(nxt[0]["when"]) - now()).total_seconds()
+        left = 5 * 3600 - (time.time() - started)
+        if wait > left:
+            print(f"next post in {int(wait)}s; sleeping {int(left)}s then restarting the timer")
+            time.sleep(max(0, left))
+            start_timer()
+            return
+        print(f"waiting {int(wait)}s for post {nxt[0]['id']}")
+        time.sleep(max(0, wait))
 
 
 def git_save(msg="bot update"):
@@ -659,6 +681,7 @@ def poll():
             save_json(DATA / "state.json", state)
         if ups:
             git_save()
+            start_timer()
         if tg.chat_id() and time.time() - last_publish_check > 300:
             publish_due(min_late=20)  # normally the on-time publisher posts; this is only a safety net
             last_publish_check = time.time()

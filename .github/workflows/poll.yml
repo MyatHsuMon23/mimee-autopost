@@ -4,7 +4,7 @@ on:
     - cron: "*/5 * * * *"   # every 5 minutes (GitHub minimum)
   workflow_dispatch: {}
 concurrency: { group: mimee, cancel-in-progress: false }
-permissions: { contents: write }
+permissions: { contents: write, actions: write }
 jobs:
   poll:
     runs-on: ubuntu-latest
@@ -24,6 +24,7 @@ jobs:
           MAKE_PRICES_URL: ${{ secrets.MAKE_PRICES_URL }}
           MAKE_KEY: ${{ secrets.MAKE_KEY }}
           MAKE_FB_URL: ${{ secrets.MAKE_FB_URL }}
+          GH_TOKEN: ${{ github.token }}
       - name: Save
         if: always()
         run: |

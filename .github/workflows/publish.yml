@@ -1,14 +1,14 @@
 name: Publish on time
 on:
   schedule:
-    - cron: "2 * * * *"   # :32 Myanmar time, ~30 min before each hour; waits and posts exactly on the minute
+    - cron: "2 */4 * * *"   # backup start; normally the timer restarts itself
   workflow_dispatch: {}
-concurrency: { group: mimee-publish, cancel-in-progress: false }
-permissions: { contents: write }
+concurrency: { group: mimee-publish, cancel-in-progress: true }
+permissions: { contents: write, actions: write }
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,6 +20,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           MAKE_KEY: ${{ secrets.MAKE_KEY }}
           MAKE_FB_URL: ${{ secrets.MAKE_FB_URL }}
+          GH_TOKEN: ${{ github.token }}
       - name: Save
         if: always()
         run: |
