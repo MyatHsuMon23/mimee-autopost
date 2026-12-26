@@ -165,7 +165,7 @@ FIELDS = {
     "education": '"headline": title for the given topic (max 6 words), "subtext": one short friendly line (max 7 words), "tips": exactly 4 tips (each one clear, helpful sentence, max 14 words) that say ONLY what the given verified points say, in natural Burmese. Do not add any other advice, numbers or claims',
     "meme": '"headline": the set-up: a REAL, funny everyday moment every Burmese cat owner has lived (max 9 words), "bubble": the cat\'s punchline (max 6 words). Write like a witty Yangon friend posting on Facebook, natural spoken Burmese with slang if it fits, never stiff or robotic, never explain the joke. Good examples (do not copy, write new ones): headline "၅ မိနစ်လောက်ပဲ အပြင်ထွက်သွားတာ…" bubble "၃ နှစ်လောက် ပျောက်သွားတယ်ထင်နေပြီ 😿"; headline "ဗိုက်ကို ပွတ်ခွင့်ပေးတယ်ထင်ပြီး လက်လှမ်းလိုက်တာ…" bubble "ထောင်ချောက်ပါ 😼"; headline "ဈေးကြီးတဲ့ ကြောင်အိပ်ရာ ဝယ်ပေးလိုက်တယ်" bubble "သေတ္တာခွံက ပိုကောင်းတယ် 📦"',
     "cute": '"headline": a sweet warm line about life with a cat (max 9 words), "bubble": what the cat "says" (max 6 words)',
-    "catalog": '"headline": catchy line inviting owners to choose the right Royal Canin for their cat (max 8 words), "subtext": short line, e.g. all 6 kinds available in 1kg and 400g (max 9 words)',
+    "catalog": '"headline": catchy line inviting owners to choose the right Royal Canin for their cat (max 8 words), "subtext": ONE useful line for customers, e.g. that the original 10kg bags are repacked into 1kg and 400g, or that there is a food for every cat (max 9 words). Never repeat the owner\'s request words (such as "in one picture/post"); speak to the customer',
     "sale": '"headline": short ribbon text for the sale (max 4 words), "until": the end date in Burmese as given (or empty)',
     "new_arrival": '"headline": "ပစ္စည်းအသစ် *ရောက်ပြီ!*" or similar (max 4 words), "subtext": what it is for (max 7 words)',
     "announcement": '"headline": announcement title (max 5 words), "lines": 2-3 short lines with the exact details given',
@@ -353,7 +353,7 @@ def make_post(category, when, product_key=None, discount=None, extra="", prices=
             "status": "pending", "sizes": sizes[:2], "discount": discount, "extra": extra,
             "character": pick_character(product, category), "pose": pick_pose(category)}
     if category == "catalog":
-        post["catalog"] = [{"key": p["key"], "bag": p["bag"], "sizes": prices[p["sheet_name"]][:2]}
+        post["catalog"] = [{"key": p["key"], "bag": p["bag"], "short": p.get("short_mm", ""), "sizes": prices[p["sheet_name"]][:2]}
                            for p in PRODUCTS if prices.get(p["sheet_name"])]
         if not post["catalog"]:
             raise ValueError("no products in stock in OneDrive")

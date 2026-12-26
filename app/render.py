@@ -99,7 +99,7 @@ def build(post, product, scene_path, settings):
         for it in post.get("catalog", []):
             pr = "".join(f'<div>{esc(z["label"])} <b>{money(z["price"])}</b> <small>ကျပ်</small></div>'
                          for z in sorted(it["sizes"][:2], key=lambda z: -z.get("grams", 0)))
-            items.append(f'<div class=it><img src="{A}/products/{it["bag"]}"><div class=nm>{esc(it["key"])}</div><div class=pr>{pr}</div></div>')
+            items.append(f'<div class=it><img src="{A}/products/{it["bag"]}"><div class=nm>{esc(it["key"])}</div><div class=fr>{esc(it.get("short", ""))}</div><div class=pr>{pr}</div></div>')
         v.update(HEADLINE=esc(t.get("headline")), SUBTEXT=esc(t.get("subtext")), ITEMS="".join(items))
         return "catalog", v
     if cat == "sale":
