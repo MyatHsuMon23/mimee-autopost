@@ -1,14 +1,14 @@
 name: Publish on time
 on:
   schedule:
-    - cron: "2 */4 * * *"   # backup start; normally the timer restarts itself
+    - cron: "17 */6 * * *"   # safety net only; posts are scheduled on Facebook when approved
   workflow_dispatch: {}
 concurrency: { group: mimee-publish, cancel-in-progress: true }
 permissions: { contents: write, actions: write }
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

@@ -488,6 +488,7 @@ def handle(update, state):
             save_post(post)
             tg.answer(cq["id"], "Approved ✅")
             tg.edit_caption(mid, f"✅ APPROVED – {when_text(post['when'])} မှာ Facebook ပေါ် တင်ပါမယ်\nID: {pid}\n\n" + post["caption"])
+            publish_one(post)  # schedules it on Facebook now (Facebook posts it on time)
         elif act == "no":
             post["status"] = "rejected"
             remove_images(post)
@@ -570,39 +571,38 @@ def handle(update, state):
 
 
 def publish_one(post):
+    """Send an approved post to Facebook via Make. If its time is 12+ minutes away,
+    Facebook schedules it (visible in Meta Business Suite > Planner) and posts it on the minute."""
     url = os.environ.get("MAKE_FB_URL", "").strip()
     repo = os.environ.get("GITHUB_REPOSITORY", "")
-    if True:
-        img = f"https://raw.githubusercontent.com/{repo}/main/{post['image']}"
-        try:
-            r = requests.post(url, json={"key": os.environ.get("MAKE_KEY", ""), "image_url": img,
-                                         "message": post["caption"]}, timeout=180)
-            r.raise_for_status()
-            post["status"] = "posted"
-            post["posted_at"] = now().isoformat()
-            link = ""
-            try:
-                d = r.json()
-                pid = d.get("post_id") or d.get("id")
-                if pid:
-                    link = f"https://www.facebook.com/{pid}"
-                    post["fb_post_id"] = pid
-            except Exception:
-                pass
-            tg.send(f"🎉 Facebook ပေါ် တင်ပြီးပါပြီ (ID {post['id']})" +
-                    (f"\n🔗 {link}\nGroup တွေမှာ share လုပ်ဖို့ အောက်က caption ကို ကူးသုံးပါ 👇" if link else
-                     "\nGroup တွေမှာ share လုပ်ဖို့ အောက်က caption ကို ကူးသုံးပါ 👇"))
-            tg.send(post["caption"])
-            remove_images(post)  # Facebook keeps its own copy
-        except Exception as e:
-            post["status"] = "error"
-            tg.send(f"⚠️ Facebook တင်လို့ မရပါ (ID {post['id']}): {str(e)[:200]}\nMake ထဲမှာ စစ်ပေးပါ")
-        save_post(post)
+    img = f"https://raw.githubusercontent.com/{repo}/main/{post['image']}"
+    when = dt.datetime.fromisoformat(post["when"])
+    scheduled = when > now() + dt.timedelta(minutes=12)
+    try:
+        r = requests.post(url, json={"key": os.environ.get("MAKE_KEY", ""), "image_url": img,
+                                     "message": post["caption"],
+                                     "publish_time": when.isoformat() if scheduled else ""}, timeout=180)
+        r.raise_for_status()
+        post["status"] = "scheduled" if scheduled else "posted"
+        post["sent_at"] = now().isoformat()
+        if scheduled:
+            tg.send(f"📅 Facebook မှာ {when_text(post['when'])} အတွက် schedule လုပ်ပြီးပါပြီ (ID {post['id']})\n"
+                    "Meta Business Suite → Planner မှာ ကြည့်/အချိန်ပြောင်း/ဖျက် လို့ရပါတယ်\n"
+                    "Group တွေမှာ share လုပ်ဖို့ caption 👇")
+        else:
+            tg.send(f"🎉 Facebook ပေါ် တင်ပြီးပါပြီ (ID {post['id']})\nGroup တွေမှာ share လုပ်ဖို့ caption 👇")
+        tg.send(post["caption"])
+        remove_images(post)  # Facebook keeps its own copy
+    except Exception as e:
+        post["status"] = "error"
+        tg.send(f"⚠️ Facebook ကို ပို့လို့ မရပါ (ID {post['id']}): {str(e)[:200]}\nကျွန်မကို ပြောပေးပါ")
+    save_post(post)
 
 
 def publish_due(min_late=0):
+    """Hand every approved post to Facebook (scheduled there if its time is still ahead)."""
     for post in all_posts():
-        if post.get("status") == "approved" and dt.datetime.fromisoformat(post["when"]) <= now() - dt.timedelta(minutes=min_late):
+        if post.get("status") == "approved":
             publish_one(post)
 
 
@@ -622,27 +622,10 @@ def start_timer():
 
 
 def publish_on_time():
-    """Timer: sleeps until the next approved post and publishes it on the exact minute.
-    A GitHub job can live ~6 h, so for posts further away it sleeps 5 h and starts a fresh timer."""
-    import time
-    started = time.time()
-    while True:
-        git_refresh()
-        publish_due()
-        git_save("published")
-        nxt = sorted((p for p in all_posts() if p.get("status") == "approved"), key=lambda p: p["when"])
-        if not nxt:
-            print("no approved posts; timer stops (a new approval restarts it)")
-            return
-        wait = (dt.datetime.fromisoformat(nxt[0]["when"]) - now()).total_seconds()
-        left = 5 * 3600 - (time.time() - started)
-        if wait > left:
-            print(f"next post in {int(wait)}s; sleeping {int(left)}s then restarting the timer")
-            time.sleep(max(0, left))
-            start_timer()
-            return
-        print(f"waiting {int(wait)}s for post {nxt[0]['id']}")
-        time.sleep(max(0, wait))
+    """Safety net (runs a few times a day): sends any approved post that was not handed to Facebook yet."""
+    git_refresh()
+    publish_due()
+    git_save("published")
 
 
 def git_save(msg="bot update"):
@@ -681,9 +664,8 @@ def poll():
             save_json(DATA / "state.json", state)
         if ups:
             git_save()
-            start_timer()
         if tg.chat_id() and time.time() - last_publish_check > 300:
-            publish_due(min_late=20)  # normally the on-time publisher posts; this is only a safety net
+            publish_due()  # safety net: approved posts not yet sent to Facebook
             last_publish_check = time.time()
         if time.time() >= end:
             break
