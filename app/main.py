@@ -407,9 +407,13 @@ def plan():
     featured = [p.get("product") for p in all_posts() if p.get("product")]
     in_stock = [p for p in PRODUCTS if prices.get(p["sheet_name"])]
     tg.send("🗓 နောက်တစ်ပတ်အတွက် post တွေ ပြင်ဆင်နေပါပြီ… ခဏစောင့်ပေးပါ 🐾")
+    taken = {p["when"][:10] for p in all_posts() if p.get("status") in ("pending", "approved", "scheduled", "posted")}
     for slot, cat in zip(SETTINGS["post_slots"], cats):
         h, m = map(int, slot["time"].split(":"))
         when = dt.datetime.combine(monday + dt.timedelta(days=slot["weekday"]), dt.time(h, m), TZ).isoformat()
+        if when[:10] in taken:
+            print("day already has a post, skipping", when[:10])
+            continue  # never two posts on one day
         key = None
         if cat == "product":
             if not in_stock:
@@ -664,6 +668,12 @@ def poll():
     end = time.time() + minutes * 60
     state = load_json(DATA / "state.json", {"tg_offset": 0})
     last_publish_check = 0
+    moved = [p for p in all_posts() if p.get("repreview")]
+    for p in moved:  # posts whose date was changed: show them again with the new date
+        p.pop("repreview")
+        preview(p)
+    if moved:
+        git_save()
     while True:
         wait = 0 if minutes <= 0 else int(max(0, min(50, end - time.time())))
         ups = tg.updates(state.get("tg_offset", 0), wait)
