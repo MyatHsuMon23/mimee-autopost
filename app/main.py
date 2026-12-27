@@ -378,6 +378,15 @@ def make_post(category, when, product_key=None, discount=None, extra="", prices=
     return post
 
 
+FACE_NOTE = {
+    "product": "The cat sits upright (not lying or stretched out), compact, in the exact centre: its head between 38% and 62% of the width.",
+    "product_lb": "The cat sits upright (not lying or stretched out), compact, in the exact centre: its head between 38% and 62% of the width.",
+    "product_lc": "The cat is lower in the picture: its head below 60% of the image height, on the left half.",
+    "meme": "The cat's head is in the middle of the picture, between 30% and 60% of the height.",
+    "cute": "The cat's head is in the middle of the picture, between 30% and 60% of the height.",
+}
+
+
 def draw_and_render(post, product, image_note=""):
     scene = OUT / f"{post['id']}_bg.jpg"
     if image_note or not scene.exists():
@@ -393,7 +402,7 @@ def draw_and_render(post, product, image_note=""):
                       CHARS.get(post["character"], {}).get("desc", ""), post["pose"], SETTINGS, scene,
                       note=(image_note + " " if image_note else "") +
                       "The cat's whole face must be clearly visible and looking toward the camera, placed exactly where the scene description says, "
-                      "never in the areas kept free for text.")
+                      "never in the areas kept free for text. " + FACE_NOTE.get(post["category"] + ("_" + post["layout"] if post.get("layout") else ""), ""))
         render.render(post, product, f"../out/{scene.name}", SETTINGS, OUT / f"{post['id']}.jpg")
     post.pop("_redrawn", None)
     post["image"] = f"out/{post['id']}.jpg"

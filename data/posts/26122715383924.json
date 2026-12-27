@@ -19,7 +19,7 @@
  "discount": null,
  "extra": "",
  "character": "Snowy",
- "pose": "rubbing its cheek happily against a cushion with tail up, very affectionate",
+ "pose": "sitting upright, tail curled around its paws, slow blink",
  "layout": "lb",
  "text": {
   "headline": "*အမွေးရှည်* ကြောင်လေးတွေအတွက်",
@@ -39,5 +39,6 @@
   0.313,
   0.848,
   0.508
- ]
+ ],
+ "rerender": true
 }
