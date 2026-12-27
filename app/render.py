@@ -188,31 +188,93 @@ def pick_text_colour(scene_file):
     return max(cands, key=lambda k: ratio(cands[k]))
 
 
+MEASURE = """(face) => {
+  const img = document.querySelector('.bgimg') || document.querySelector('.scene');
+  if (!img || !face) return 0;
+  const r = img.getBoundingClientRect(), st = getComputedStyle(img);
+  const nw = img.naturalWidth, nh = img.naturalHeight, s = Math.max(r.width / nw, r.height / nh);
+  const pos = st.objectPosition.split(' ').map(v => v.endsWith('%') ? parseFloat(v) / 100 : (v == 'center' ? .5 : (v == 'top' || v == 'left') ? 0 : 1));
+  const ox = r.left + (r.width - nw * s) * pos[0], oy = r.top + (r.height - nh * s) * (pos[1] ?? .5);
+  let x0 = face[0], x1 = face[2];
+  if (document.body.classList.contains('mirror')) { x0 = 1 - face[2]; x1 = 1 - face[0]; }
+  const f = {l: ox + x0 * nw * s, t: oy + face[1] * nh * s, r: ox + x1 * nw * s, b: oy + face[3] * nh * s};
+  const fa = Math.max(1, (f.r - f.l) * (f.b - f.t));
+  let worst = 0;
+  document.querySelectorAll('h1,.sub,.top,.ben .b,.prices .pill,.bag,.pack,.bub,.card,.chk,.tips,.ban,.body,.annbox,.ribbon,.star,.btn').forEach(el => {
+    const e = el.getBoundingClientRect();
+    if (!e.width || !e.height) return;
+    const w = Math.min(f.r, e.right) - Math.max(f.l, e.left), h = Math.min(f.b, e.bottom) - Math.max(f.t, e.top);
+    if (w > 0 && h > 0) worst = Math.max(worst, w * h / fa);
+  });
+  return worst;
+}"""
+
+EXTRA_CSS = """<style>.mirror .bgimg,.mirror .scene{transform:scaleX(-1)}
+.bubl .bub{left:30px;right:auto}.bubl .bub svg{left:auto;right:30px;transform:scaleX(-1)}
+.bubt .bub{top:420px}.bubb .bub{top:900px}</style>"""
+
+
+def variants(post):
+    """Layout options to try, so the text never covers the cat's face."""
+    if post["category"] == "product":
+        first = post.get("layout", "")
+        lays = [first] + [l for l in ("", "lb", "lc") if l != first]
+        return [(l, m) for m in ("", "mirror") for l in lays]
+    if post["category"] in ("meme", "cute"):
+        return [(b, m) for m in ("", "mirror") for b in ("", "bubl", "bubt", "bubb")]
+    return [("", ""), ("", "mirror")]
+
+
 def render(post, product, scene_path, settings, out_path):
     from playwright.sync_api import sync_playwright
-    name, vals = build(post, product, scene_path, settings)
-    page_html = (T / f"{name}.html").read_text()
-    for k, x in vals.items():
-        page_html = page_html.replace("{{" + k + "}}", str(x))
-    acc = pick_accent(post["category"], (T / scene_path).resolve())
-    txt = pick_text_colour((T / scene_path).resolve())
-    if txt:
-        css = f"h1,.sub,.name,.mm{{color:{txt} !important}}"
-        page_html = page_html.replace("</head>", f"<style>{css}</style></head>", 1)
-    if acc:
-        page_html = page_html.replace("</head>", f"<style>.hl{{color:{acc} !important}}</style></head>", 1) if "</head>" in page_html \
-            else page_html.replace("</style>", f".hl{{color:{acc} !important}}</style>", 1)
+    import os
+    face = post.get("face")
+    if face is None:
+        from app import ai
+        face = ai.find_face((T / scene_path).resolve(), settings) or []
+        post["face"] = face
     tmp = T / f"_tmp_{post['id']}.html"
-    tmp.write_text(page_html)
     try:
         with sync_playwright() as p:
-            import os
             b = p.chromium.launch(executable_path=os.environ.get("CHROME_PATH") or None, args=["--no-sandbox", "--allow-file-access-from-files"])
             pg = b.new_page(viewport={"width": 1080, "height": 1350})
-            pg.goto(tmp.as_uri())
-            pg.wait_for_timeout(800)
-            pg.screenshot(path=str(out_path), type="jpeg", quality=90)
+            best = None
+            for lay, mir in (variants(post) if face else [(post.get("layout", ""), post.get("mirror", ""))]):
+                trial = dict(post)
+                if post["category"] == "product":
+                    trial["layout"] = lay
+                name, vals = build(trial, product, scene_path, settings)
+                page_html = (T / f"{name}.html").read_text()
+                for k, x in vals.items():
+                    page_html = page_html.replace("{{" + k + "}}", str(x))
+                acc = pick_accent(post["category"], (T / scene_path).resolve())
+                txt = pick_text_colour((T / scene_path).resolve())
+                extra = EXTRA_CSS
+                if txt:
+                    extra += f"<style>h1,.sub,.name,.mm{{color:{txt} !important}}</style>"
+                if acc:
+                    extra += f"<style>.hl{{color:{acc} !important}}</style>"
+                page_html = page_html.replace("</head>", extra + "</head>", 1)
+                cls = " ".join(c for c in (mir, lay if post["category"] != "product" else "") if c)
+                if cls:
+                    page_html = page_html.replace("<body", f'<body data-x="1"', 1)
+                    page_html += f"<script>document.body.classList.add(...{cls.split()!r})</script>"
+                tmp.write_text(page_html)
+                pg.goto(tmp.as_uri())
+                pg.wait_for_timeout(800)
+                cover = pg.evaluate(MEASURE, face) if face else 0
+                print(f"layout {lay or '-'} {mir or '-'}: face covered {cover:.0%}")
+                if best is None or cover < best[0]:
+                    best = (cover, lay, mir)
+                    pg.screenshot(path=str(out_path), type="jpeg", quality=90)
+                if cover <= 0.03:
+                    break
             b.close()
+        if best and post["category"] == "product":
+            post["layout"] = best[1]
+        if best:
+            post["mirror"] = best[2]
+            post["face_cover"] = round(best[0], 3)
     finally:
         tmp.unlink(missing_ok=True)
     return out_path

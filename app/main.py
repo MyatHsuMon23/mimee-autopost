@@ -381,9 +381,21 @@ def make_post(category, when, product_key=None, discount=None, extra="", prices=
 def draw_and_render(post, product, image_note=""):
     scene = OUT / f"{post['id']}_bg.jpg"
     if image_note or not scene.exists():
+        post.pop("face", None)  # new picture: find the face again
         ai.draw_scene(post["category"] + ("_" + post["layout"] if post.get("layout") else ""), post["character"], CHARS.get(post["character"], {}).get("desc", ""), post["pose"],
                       SETTINGS, scene, note=image_note)
     render.render(post, product, f"../out/{scene.name}", SETTINGS, OUT / f"{post['id']}.jpg")
+    if post.get("face_cover", 0) > 0.10 and not post.get("_redrawn"):
+        # no layout keeps the cat's face clear: draw the picture once more with the face clearly placed
+        post["_redrawn"] = True
+        post.pop("face", None)
+        ai.draw_scene(post["category"] + ("_" + post["layout"] if post.get("layout") else ""), post["character"],
+                      CHARS.get(post["character"], {}).get("desc", ""), post["pose"], SETTINGS, scene,
+                      note=(image_note + " " if image_note else "") +
+                      "The cat's whole face must be clearly visible and looking toward the camera, placed exactly where the scene description says, "
+                      "never in the areas kept free for text.")
+        render.render(post, product, f"../out/{scene.name}", SETTINGS, OUT / f"{post['id']}.jpg")
+    post.pop("_redrawn", None)
     post["image"] = f"out/{post['id']}.jpg"
 
 
@@ -668,9 +680,11 @@ def poll():
     end = time.time() + minutes * 60
     state = load_json(DATA / "state.json", {"tg_offset": 0})
     last_publish_check = 0
-    moved = [p for p in all_posts() if p.get("repreview")]
-    for p in moved:  # posts whose date was changed: show them again with the new date
-        p.pop("repreview")
+    moved = [p for p in all_posts() if p.get("repreview") or p.get("rerender")]
+    for p in moved:  # posts whose date or layout was changed: show them again
+        if p.pop("rerender", None):
+            draw_and_render(p, product_by_key(p.get("product")) if p.get("product") else None)
+        p.pop("repreview", None)
         preview(p)
     if moved:
         git_save()

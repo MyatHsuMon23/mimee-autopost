@@ -91,6 +91,28 @@ def transcribe(audio_bytes, mime, settings):
     return r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
 
 
+def find_face(image_path, settings):
+    """Ask Gemini where the cat's face is. Returns [x0, y0, x1, y1] as 0-1 fractions of the image, or None."""
+    try:
+        key = os.environ["GEMINI_API_KEY"]
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{settings['gemini_model']}:generateContent?key={key}"
+        body = {"contents": [{"role": "user", "parts": [
+            {"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(pathlib.Path(image_path).read_bytes()).decode()}},
+            {"text": 'Find the cat\'s head (face with eyes, nose, mouth and ears) in this image. Return JSON {"box_2d": [ymin, xmin, ymax, xmax]} '
+                     'with values 0-1000. If there is no cat, return {"box_2d": null}.'}]}],
+            "generationConfig": {"responseMimeType": "application/json", "temperature": 0}}
+        r = requests.post(url, json=body, timeout=90)
+        r.raise_for_status()
+        b = json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"]).get("box_2d")
+        if not b or len(b) != 4:
+            return None
+        y0, x0, y1, x1 = [v / 1000 for v in b]
+        return [x0, y0, x1, y1]
+    except Exception as e:
+        print("face check failed:", e)
+        return None
+
+
 def draw_scene(category, character, char_desc, pose, settings, out_path, note=""):
     key = os.environ["OPENAI_API_KEY"]
     prompt = (f"The reference image is a character sheet of ONE specific cat named {character}. Draw exactly this same cat: "
