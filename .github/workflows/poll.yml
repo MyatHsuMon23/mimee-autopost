@@ -1,7 +1,7 @@
 name: Telegram and publish
 on:
   schedule:
-    - cron: "*/5 * * * *"   # every 5 minutes (GitHub minimum)
+    - cron: "*/5 * * * *"   # wake-up backup; normally each run starts the next one (07:00-24:00 Myanmar)
   workflow_dispatch: {}
 concurrency: { group: mimee, cancel-in-progress: false }
 permissions: { contents: write, actions: write }

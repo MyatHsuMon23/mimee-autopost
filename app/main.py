@@ -716,6 +716,10 @@ def poll():
             last_publish_check = time.time()
         if time.time() >= end:
             break
+    # stay online: hand over to a fresh run (07:00-24:00 Myanmar time); overnight clicks wait until morning
+    if minutes > 0 and 7 <= now().hour <= 23 and os.environ.get("GH_TOKEN"):
+        import subprocess
+        subprocess.run("gh workflow run poll.yml --ref main", shell=True, cwd=ROOT)
 
 
 def demo():
