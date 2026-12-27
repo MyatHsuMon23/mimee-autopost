@@ -3,7 +3,7 @@
  "category": "meme",
  "product": null,
  "when": "2027-01-09T19:00:00+06:30",
- "status": "pending",
+ "status": "scheduled",
  "sizes": [],
  "discount": null,
  "extra": "",
@@ -24,5 +24,6 @@
   0.308,
   0.735,
   0.622
- ]
+ ],
+ "sent_at": "2026-12-27T19:48:49.502664+06:30"
 }
