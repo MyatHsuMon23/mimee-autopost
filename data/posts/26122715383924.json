@@ -3,7 +3,7 @@
  "category": "product",
  "product": "Persian",
  "when": "2027-01-05T19:00:00+06:30",
- "status": "pending",
+ "status": "scheduled",
  "sizes": [
   {
    "label": "400g",
@@ -39,5 +39,6 @@
   0.304,
   0.634,
   0.467
- ]
+ ],
+ "sent_at": "2026-12-27T23:15:07.491925+06:30"
 }
