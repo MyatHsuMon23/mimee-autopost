@@ -91,26 +91,61 @@ def transcribe(audio_bytes, mime, settings):
     return r.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
 
 
+def _box(obj):
+    """Pull [ymin, xmin, ymax, xmax] (0-1000) out of whatever JSON shape the model returned."""
+    if isinstance(obj, list):
+        if len(obj) == 4 and all(isinstance(v, (int, float)) for v in obj):
+            return obj
+        for x in obj:
+            b = _box(x)
+            if b:
+                return b
+    if isinstance(obj, dict):
+        for k in ("box_2d", "box", "face", "bbox"):
+            if k in obj:
+                return _box(obj[k])
+    return None
+
+
+FACE_Q = ('Find the cat\'s head (face with eyes, nose, mouth and ears) in this image. Return JSON {"box_2d": [ymin, xmin, ymax, xmax]} '
+          'with values from 0 to 1000 relative to the image size. If there is no cat, return {"box_2d": null}.')
+
+
 def find_face(image_path, settings):
-    """Ask Gemini where the cat's face is. Returns [x0, y0, x1, y1] as 0-1 fractions of the image, or None."""
+    """Where is the cat's face? Returns [x0, y0, x1, y1] as 0-1 fractions of the image, or None."""
+    data = base64.b64encode(pathlib.Path(image_path).read_bytes()).decode()
+    b = None
     try:
         key = os.environ["GEMINI_API_KEY"]
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{settings['gemini_model']}:generateContent?key={key}"
-        body = {"contents": [{"role": "user", "parts": [
-            {"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(pathlib.Path(image_path).read_bytes()).decode()}},
-            {"text": 'Find the cat\'s head (face with eyes, nose, mouth and ears) in this image. Return JSON {"box_2d": [ymin, xmin, ymax, xmax]} '
-                     'with values 0-1000. If there is no cat, return {"box_2d": null}.'}]}],
-            "generationConfig": {"responseMimeType": "application/json", "temperature": 0}}
+        body = {"contents": [{"role": "user", "parts": [{"inline_data": {"mime_type": "image/jpeg", "data": data}}, {"text": FACE_Q}]}],
+                "generationConfig": {"responseMimeType": "application/json", "temperature": 0}}
         r = requests.post(url, json=body, timeout=90)
+        print("gemini face:", r.status_code, r.text[:300])
         r.raise_for_status()
-        b = json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"]).get("box_2d")
-        if not b or len(b) != 4:
-            return None
-        y0, x0, y1, x1 = [v / 1000 for v in b]
-        return [x0, y0, x1, y1]
+        b = _box(json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"]))
     except Exception as e:
-        print("face check failed:", e)
+        print("gemini face check failed:", e)
+    if not b:
+        for model in reversed(settings.get("text_models", [])):
+            try:
+                r = requests.post("https://api.openai.com/v1/chat/completions",
+                                  headers={"Authorization": f"Bearer {os.environ['OPENAI_API_KEY']}"},
+                                  json={"model": model, "response_format": {"type": "json_object"},
+                                        "messages": [{"role": "user", "content": [
+                                            {"type": "text", "text": FACE_Q},
+                                            {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{data}"}}]}]}, timeout=120)
+                print("openai face:", model, r.status_code, r.text[:200])
+                if r.status_code == 200:
+                    b = _box(json.loads(r.json()["choices"][0]["message"]["content"]))
+                    if b:
+                        break
+            except Exception as e:
+                print("openai face check failed:", e)
+    if not b:
         return None
+    y0, x0, y1, x1 = [float(v) / 1000 for v in b]
+    return [x0, y0, x1, y1]
 
 
 def draw_scene(category, character, char_desc, pose, settings, out_path, note=""):

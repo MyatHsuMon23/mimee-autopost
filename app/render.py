@@ -231,8 +231,9 @@ def render(post, product, scene_path, settings, out_path):
     face = post.get("face")
     if face is None:
         from app import ai
-        face = ai.find_face((T / scene_path).resolve(), settings) or []
-        post["face"] = face
+        face = ai.find_face((T / scene_path).resolve(), settings)
+        if face:
+            post["face"] = face
     tmp = T / f"_tmp_{post['id']}.html"
     try:
         with sync_playwright() as p:
