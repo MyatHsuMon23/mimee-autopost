@@ -1,11 +1,14 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="fun.css"><style>
 body{background:#FBF6EE}
 .scene{position:absolute;left:0;top:0;width:1080px;height:1350px;object-fit:cover;object-position:center top}
-.top{position:absolute;left:560px;right:40px;top:70px;height:440px;z-index:5;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:20px}
+.top{position:absolute;left:540px;right:30px;top:60px;height:560px;z-index:5;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:20px}
 h1{font-size:72px;line-height:1.38;overflow:hidden;width:100%}
 .sub{font-family:'Noto Sans Myanmar';font-weight:700;font-size:32px;line-height:1.5;overflow:hidden;width:100%}
 .line{width:300px;height:8px;border-radius:8px;background:var(--acc);opacity:.85;margin-top:-6px}
 .dood{position:absolute;z-index:6}
+.repack{display:flex;align-items:center;gap:10px;background:#fff;border:3px solid #1D3A6E;border-radius:40px;padding:8px 20px 6px;box-shadow:0 6px 14px rgba(0,0,0,.14);font-family:"Noto Sans Myanmar";font-weight:700;font-size:25px;line-height:1.4;color:#1D3A6E;white-space:nowrap;max-width:100%;overflow:hidden}
+.repack svg{flex:0 0 36px;width:36px}
+.repack b{color:var(--acc)}
 .bags{position:absolute;left:14px;right:14px;top:700px;height:395px;z-index:4;display:flex;justify-content:space-between;align-items:flex-end;gap:6px}
 .bags img{flex:1;min-width:0;height:390px;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 16px 14px rgba(0,0,0,.28)) drop-shadow(0 3px 3px rgba(0,0,0,.18))}
 .labels{position:absolute;left:14px;right:14px;top:1103px;z-index:6;display:flex;justify-content:space-between;gap:6px}
@@ -19,9 +22,10 @@ h1{font-size:72px;line-height:1.38;overflow:hidden;width:100%}
 .wave .paw{position:absolute;bottom:28px;width:46px;height:46px}
 </style></head><body><img class="scene" src="{{SCENE}}"><div class="logo">{{LOGO}}</div>
 <div class="top"><h1 class="head" data-t data-max="300">{{HEADLINE}}</h1><div class="line"></div>
-<div class="sub" data-t data-max="150">{{SUBTEXT}}</div></div>
-<svg class="dood" style="left:470px;top:150px;width:56px" viewBox="0 0 60 60"><path d="M30 52 C10 38 4 26 10 16 C16 6 28 8 30 18 C32 8 44 6 50 16 C56 26 50 38 30 52Z" fill="none" stroke="#1D3A6E" stroke-width="5" stroke-linejoin="round"/></svg>
-<svg class="dood" style="right:44px;top:520px;width:54px" viewBox="0 0 60 60"><path d="M30 52 C10 38 4 26 10 16 C16 6 28 8 30 18 C32 8 44 6 50 16 C56 26 50 38 30 52Z" fill="none" stroke="#1D3A6E" stroke-width="5" stroke-linejoin="round"/></svg>
+<div class="sub" data-t data-max="150">{{SUBTEXT}}</div>
+<div class="repack"><svg viewBox="0 0 48 48" fill="none" stroke="#1D3A6E" stroke-width="3.4" stroke-linejoin="round"><path d="M24 4 L42 13 L42 35 L24 44 L6 35 L6 13 Z"/><path d="M6 13 L24 22 L42 13 M24 22 L24 44"/></svg><span>မူရင်း <b>10kg</b> မှ <b>1kg / 400g</b> ခွဲထုပ်ရောင်းပါတယ်</span></div></div>
+<svg class="dood" style="left:448px;top:96px;width:50px" viewBox="0 0 60 60"><path d="M30 52 C10 38 4 26 10 16 C16 6 28 8 30 18 C32 8 44 6 50 16 C56 26 50 38 30 52Z" fill="none" stroke="#1D3A6E" stroke-width="5" stroke-linejoin="round"/></svg>
+<svg class="dood" style="right:40px;top:640px;width:50px" viewBox="0 0 60 60"><path d="M30 52 C10 38 4 26 10 16 C16 6 28 8 30 18 C32 8 44 6 50 16 C56 26 50 38 30 52Z" fill="none" stroke="#1D3A6E" stroke-width="5" stroke-linejoin="round"/></svg>
 <svg class="dood" style="left:40px;top:640px;width:70px" viewBox="0 0 70 70"><g stroke="#1D3A6E" stroke-width="6" stroke-linecap="round"><path d="M10 40 L30 46"/><path d="M18 18 L34 34"/><path d="M42 8 L44 28"/></g></svg>
 <svg class="dood" style="right:30px;top:760px;width:70px;transform:scaleX(-1)" viewBox="0 0 70 70"><g stroke="#1D3A6E" stroke-width="6" stroke-linecap="round"><path d="M10 40 L30 46"/><path d="M18 18 L34 34"/><path d="M42 8 L44 28"/></g></svg>
 <div class="bags">{{BAGS}}</div>
@@ -30,5 +34,5 @@ h1{font-size:72px;line-height:1.38;overflow:hidden;width:100%}
 <div class="in"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h6l5 22h22l5-15H13"/><circle cx="18" cy="38" r="3"/><circle cx="34" cy="38" r="3"/></svg><span>ရန်ကုန် အိမ်အရောက်ပို့</span><i>•</i><span>COD / KPay</span></div>
 <svg class="paw" style="left:40px" viewBox="0 0 50 50"><g fill="#BFD4F2"><ellipse cx="25" cy="33" rx="12" ry="10"/><circle cx="11" cy="20" r="5.5"/><circle cx="20" cy="11" r="5.5"/><circle cx="31" cy="11" r="5.5"/><circle cx="40" cy="20" r="5.5"/></g></svg>
 <svg class="paw" style="right:40px" viewBox="0 0 50 50"><g fill="#BFD4F2"><ellipse cx="25" cy="33" rx="12" ry="10"/><circle cx="11" cy="20" r="5.5"/><circle cx="20" cy="11" r="5.5"/><circle cx="31" cy="11" r="5.5"/><circle cx="40" cy="20" r="5.5"/></g></svg></div>
-{{WRAP}}<script>document.fonts.ready.then(function(){document.querySelectorAll(".top h1,.top .sub,.lab .pr,.lab .nm").forEach(function(el){
+{{WRAP}}<script>document.fonts.ready.then(function(){document.querySelectorAll(".top h1,.top .sub,.repack,.lab .pr,.lab .nm").forEach(function(el){
 var f=parseFloat(getComputedStyle(el).fontSize);while(el.scrollWidth>el.clientWidth+2&&f>12){f-=1;el.style.fontSize=f+"px";}});});</script></body></html>
