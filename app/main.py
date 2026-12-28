@@ -335,6 +335,11 @@ def build_caption(post):
         if not has_repack:
             parts.append("📦 မူရင်း Royal Canin 10kg အထုပ်ကြီးတွေကို ဝယ်ပြီး 1kg နဲ့ 400g အဖြစ် ခွဲထုပ်ရောင်းတာပါရှင့်")
         parts.append("🚚 ရန်ကုန်မြို့တွင်း အိမ်အရောက် ပို့ပေးပါတယ်\n💳 COD / KPay နဲ့ ငွေချေနိုင်ပါတယ်" + ("" if has_msgr else "\n📩 Page Messenger ကနေ မှာယူနိုင်ပါတယ်"))
+    first = parts[0].split("\n") if parts and parts[0] else []
+    last = [l for l in first if "Messenger" in l]
+    if last and len(parts) > 1:  # her "contact us on Messenger" line goes at the very end
+        parts[0] = "\n".join(l for l in first if "Messenger" not in l).strip()
+        parts.append("\n".join(last))
     tags = list(SETTINGS["hashtags"])
     if post.get("product") and post["category"] in ("product", "sale", "new_arrival"):
         tags.insert(1, "#RoyalCanin" + re.sub(r"[^A-Za-z0-9]", "", post["product"]))
@@ -517,17 +522,26 @@ The owner asked for this change: "{note}"
  တိုင်းတယ်/တိုက်တယ်/တိုင်တယ်/ခေါင်းစဉ် = TITLE = text.headline; ဆပ်တိုင်းတယ်/ဆပ်တိုင်တယ် = SUBTITLE = text.subtext;
  ကက်ပ်ရှင်/caption = caption; ဖောင့် = font; ကာလာ = colour; စပေ့/စပေ့စ် = empty space; ပုံ/အင်မေ့ချ် = image.
  If she asks to change the title or subtitle, you MUST write a clearly different, better one.)
-Return JSON: {{"text": updated text object with the same keys, "caption": updated caption,
- "owner_caption": true if her message IS the new caption text she wrote herself (she wants it used word for word), else false,
+CHANGE ONLY WHAT SHE ASKED FOR. Everything she did not mention (title, subtitle, caption, picture) must stay EXACTLY the same, word for word.
+Now is {now().strftime("%Y-%m-%d %H:%M")} Yangon time (Thailand time is Yangon + 30 minutes).
+Return JSON: {{"text": text object (unchanged unless she asked), "caption": caption (unchanged unless she asked),
+ "owner_caption_text": if she wrote caption wording herself: HER text copied EXACTLY (same words, emojis and spelling, never reworded),
+   only arranged the way she asks (for example one point per line, a sentence moved to the end), with her instructions to us removed; else "",
+ "when": "YYYY-MM-DD HH:MM" in YANGON time if she asked for a new posting date or time (convert Thai time to Yangon by subtracting 30 minutes), else "",
  "redraw_image": true only if she wants the picture/cat/pose/colour changed, "pose": pose for the new picture,
  "character": one of Mango, Luna, Snowy, Bobo if she asked for a different cat else the same,
  "image_note": short English instruction for the picture change or ""}}"""
     out = gemini_clean(prompt)
     post["text"] = out.get("text") or post["text"]
-    if out.get("owner_caption") or looks_like_caption(note):
-        post["caption_body"] = note.strip()  # her own words, exactly as written (line breaks too)
+    if (out.get("owner_caption_text") or "").strip():
+        post["caption_body"] = out["owner_caption_text"].strip()  # her own words, only re-arranged
     else:
         post["caption_body"] = out.get("caption") or post.get("caption_body", "")
+    if out.get("when"):
+        try:
+            post["when"] = dt.datetime.strptime(out["when"], "%Y-%m-%d %H:%M").replace(tzinfo=TZ).isoformat()
+        except ValueError:
+            pass
     post["caption"] = build_caption(post)
     if out.get("character") in CHARS:
         post["character"] = out["character"]
