@@ -3,7 +3,7 @@
  "category": "catalog",
  "product": null,
  "when": "2026-12-28T14:00:00+06:30",
- "status": "pending",
+ "status": "scheduled",
  "sizes": [],
  "discount": null,
  "extra": "Royal Canin ၆ မျိုးလုံးကို ပုံတစ်ပုံထဲမှာ စုပြပြီး ဒီနေ့ ည ၇ နာရီ (မြန်မာအချိန်) တင်ရန်။",
@@ -136,5 +136,6 @@
   0.111,
   0.498,
   0.423
- ]
+ ],
+ "sent_at": "2026-12-28T13:09:20.530214+06:30"
 }
