@@ -757,7 +757,10 @@ def poll():
             design = ai.describe_refs(refs, SETTINGS) if refs else ""
             if design:
                 post["design"] = design
-            draw_and_render(post, None, image_note=job.get("note", "") + (f" Style like the owner's examples: {design}" if design else ""), refs=refs)
+            if job.get("rewrite"):
+                write_post(post, product_by_key(post.get("product")), [], job.get("extra", ""))
+            draw_and_render(post, product_by_key(post.get("product")), image_note=job.get("note", "") +
+                            (f" Style like the owner's examples: {design}" if design else ""), refs=refs)
             post["held"] = True
             save_post(post)
         except Exception:
