@@ -8,7 +8,7 @@
  "discount": null,
  "extra": "Royal Canin ၆ မျိုးလုံးကို ပုံတစ်ပုံထဲမှာ စုပြပြီး ဒီနေ့ ည ၇ နာရီ (မြန်မာအချိန်) တင်ရန်။",
  "character": "Luna",
- "pose": "leaning over the board with both front paws on its top edge, head gently tilted to one side, an adorable sweet face",
+ "pose": "leaning over the board with both front paws on its top edge, head tilted sweetly, soft happy half-closed eyes",
  "catalog": [
   {
    "key": "Regular Fit 32",
@@ -119,20 +119,20 @@
   "see the attached image, and I want that kind of cute poster, so generate new image by looking at these images as reference"
  ],
  "mirror": "",
- "face_cover": 0.063,
+ "face_cover": 0,
  "layout": "board",
  "design": "Both posters feature a clean, bright, and professional aesthetic with a warm, friendly, and trustworthy mood. The background is a soft, out-of-focus indoor setting with warm lighting, wood tones, and hints of greenery. A cute, happy cat is positioned prominently at the top, lounging comfortably. The product bags are neatly arranged in a balanced two-row grid below the cat, each accompanied by a distinct label card. Playful vector decorations like small hearts, sparkles, and paw prints accent the scenes. The brand logo and main promotional title sit clearly at the top right, utilizing bold red and blue typography with clean hierarchy.",
  "board": [
-  0.044,
-  0.429,
-  0.589,
-  0.956
+  0.045,
+  0.423,
+  0.574,
+  0.946
  ],
- "held": true,
  "face": [
-  0.172,
-  0.133,
-  0.529,
-  0.455
- ]
+  0.18,
+  0.111,
+  0.498,
+  0.423
+ ],
+ "repreview": true
 }

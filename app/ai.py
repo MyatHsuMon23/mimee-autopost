@@ -25,7 +25,8 @@ STYLE = {
 }
 
 REALISM = ("Follow the given pose exactly. The cat looks happy, relaxed and loving, using only natural behaviour a real cat can do. "
-           "NOT allowed: human grins with teeth, winking, thumbs-up, human waving, standing on two legs, holding objects, "
+           "Happy cats keep the mouth closed or only slightly parted, never showing teeth (an open mouth with teeth looks scary). "
+           "NOT allowed: human grins with teeth, wide-open mouths, winking, thumbs-up, human waving, standing on two legs, holding objects, "
            "clothes, sunglasses, cartoon faces, extra or impossible limbs.")
 
 RULES = ("Bright, cheerful, colourful lifestyle photo of a cosy home (plants, window light, soft rug), photorealistic, sunny and vivid, no grey or dark backgrounds. "
