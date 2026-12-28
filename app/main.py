@@ -308,6 +308,10 @@ def pick_pose(category):
 
 def build_caption(post):
     parts = [post.get("caption_body", "").strip()]
+    own = post.get("caption_body", "")
+    has_repack = "10kg" in own.replace(" ", "") and "ခွဲထုပ်" in own
+    has_msgr = "Messenger" in own
+
     sizes = post.get("sizes") or []
     if post["category"] in ("product", "sale", "new_arrival") and sizes:
         d = int(post.get("discount") or 0)
@@ -320,15 +324,17 @@ def build_caption(post):
                 lines.append(f"▫️ {sz['label']} – {render.money(sz['price'])} ကျပ်")
         parts.append("\n".join(lines))
         labels = " နဲ့ ".join(sz["label"] for sz in sorted(sizes[:2], key=lambda x: -x["grams"]))
-        parts.append(f"📦 မူရင်း Royal Canin 10kg အထုပ်ကြီးတွေကို ဝယ်ပြီး {labels} အဖြစ် ခွဲထုပ်ရောင်းတာပါရှင့်")
-        parts.append("🚚 ရန်ကုန်မြို့တွင်း အိမ်အရောက် ပို့ပေးပါတယ်\n💳 COD / KPay နဲ့ ငွေချေနိုင်ပါတယ်\n📩 Page Messenger ကနေ မှာယူနိုင်ပါတယ်")
+        if not has_repack:
+            parts.append(f"📦 မူရင်း Royal Canin 10kg အထုပ်ကြီးတွေကို ဝယ်ပြီး {labels} အဖြစ် ခွဲထုပ်ရောင်းတာပါရှင့်")
+        parts.append("🚚 ရန်ကုန်မြို့တွင်း အိမ်အရောက် ပို့ပေးပါတယ်\n💳 COD / KPay နဲ့ ငွေချေနိုင်ပါတယ်" + ("" if has_msgr else "\n📩 Page Messenger ကနေ မှာယူနိုင်ပါတယ်"))
     if post["category"] == "catalog":
         lines = ["💰 ဈေးနှုန်းများ"]
         for it in post.get("catalog", []):
             lines.append(f"▫️ {it['key']} – " + " / ".join(f"{z['label']} {render.money(z['price'])}" for z in it["sizes"][:2]) + " ကျပ်")
         parts.append("\n".join(lines))
-        parts.append("📦 မူရင်း Royal Canin 10kg အထုပ်ကြီးတွေကို ဝယ်ပြီး 1kg နဲ့ 400g အဖြစ် ခွဲထုပ်ရောင်းတာပါရှင့်")
-        parts.append("🚚 ရန်ကုန်မြို့တွင်း အိမ်အရောက် ပို့ပေးပါတယ်\n💳 COD / KPay နဲ့ ငွေချေနိုင်ပါတယ်\n📩 Page Messenger ကနေ မှာယူနိုင်ပါတယ်")
+        if not has_repack:
+            parts.append("📦 မူရင်း Royal Canin 10kg အထုပ်ကြီးတွေကို ဝယ်ပြီး 1kg နဲ့ 400g အဖြစ် ခွဲထုပ်ရောင်းတာပါရှင့်")
+        parts.append("🚚 ရန်ကုန်မြို့တွင်း အိမ်အရောက် ပို့ပေးပါတယ်\n💳 COD / KPay နဲ့ ငွေချေနိုင်ပါတယ်" + ("" if has_msgr else "\n📩 Page Messenger ကနေ မှာယူနိုင်ပါတယ်"))
     tags = list(SETTINGS["hashtags"])
     if post.get("product") and post["category"] in ("product", "sale", "new_arrival"):
         tags.insert(1, "#RoyalCanin" + re.sub(r"[^A-Za-z0-9]", "", post["product"]))
@@ -491,6 +497,12 @@ Decide what post she wants. Return JSON:
     return ai.write_json(prompt, SETTINGS)
 
 
+def looks_like_caption(text):
+    """A long message with several lines and no request words is a caption she wrote herself."""
+    asks = ("ပြင်", "ပေးပါ", "ချင်", "change", "make", "ထည့်", "ဖြုတ်", "ပြောင်း", "?")
+    return len(text) > 150 and text.count("\n") >= 2 and not any(a in text[:60] for a in asks)
+
+
 def revise(post, note, refs=None):
     product = product_by_key(post.get("product"))
     design = ai.describe_refs(refs, SETTINGS) if refs else ""
@@ -506,12 +518,16 @@ The owner asked for this change: "{note}"
  ကက်ပ်ရှင်/caption = caption; ဖောင့် = font; ကာလာ = colour; စပေ့/စပေ့စ် = empty space; ပုံ/အင်မေ့ချ် = image.
  If she asks to change the title or subtitle, you MUST write a clearly different, better one.)
 Return JSON: {{"text": updated text object with the same keys, "caption": updated caption,
+ "owner_caption": true if her message IS the new caption text she wrote herself (she wants it used word for word), else false,
  "redraw_image": true only if she wants the picture/cat/pose/colour changed, "pose": pose for the new picture,
  "character": one of Mango, Luna, Snowy, Bobo if she asked for a different cat else the same,
  "image_note": short English instruction for the picture change or ""}}"""
     out = gemini_clean(prompt)
     post["text"] = out.get("text") or post["text"]
-    post["caption_body"] = out.get("caption") or post.get("caption_body", "")
+    if out.get("owner_caption") or looks_like_caption(note):
+        post["caption_body"] = note.strip()  # her own words, exactly as written (line breaks too)
+    else:
+        post["caption_body"] = out.get("caption") or post.get("caption_body", "")
     post["caption"] = build_caption(post)
     if out.get("character") in CHARS:
         post["character"] = out["character"]
