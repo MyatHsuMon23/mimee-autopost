@@ -110,9 +110,10 @@ def build(post, product, scene_path, settings):
         b = post.get("board")
         if post.get("layout") == "board" and b:
             # the image is 1080 wide and shown from the top, so image fractions map straight to page pixels
-            x0, y0, x1, y1 = b[0] * 1080, b[1] * 1620, b[2] * 1080, min(b[3] * 1620, 1250)
+            x0, y0, x1, y1 = b[0] * 1080, b[1] * 1620, b[2] * 1080, min(b[3] * 1620, 1228)
             h = y1 - y0
-            liststyle = (f"left:{x0 + 22:.0f}px;top:{y0 + h * 0.16:.0f}px;width:{x1 - x0 - 44:.0f}px;height:{h * 0.80:.0f}px;"
+            top = max(y0 + 60, y0 + h * 0.09)  # leave room for the cat's paws on the top edge
+            liststyle = (f"left:{x0 + 22:.0f}px;top:{top:.0f}px;width:{x1 - x0 - 44:.0f}px;height:{y1 - top - 8:.0f}px;"
                          "background:transparent;border:0;box-shadow:none;padding:0")
         else:
             liststyle = ""
