@@ -12,6 +12,7 @@ import pathlib
 import random
 import re
 import sys
+import time
 import traceback
 
 import requests
@@ -290,6 +291,7 @@ POSES = {
              "rolling on its back on a rug, paws curled, playful"],
 }
 POSES["sale"] = POSES["product"]
+POSES["catalog_shelf"] = ["leaning forward over the ledge with both front paws on it, curious happy face", "leaning over the ledge, head tilted, soft loving eyes", "peeking over the ledge, paws resting on it, gentle slow blink"]
 POSES["catalog"] = ["sitting proudly, tail curled around its paws, slow blink", "lying in a relaxed loaf, content", "sitting upright, head tilted, curious and happy"]
 POSES["new_arrival"] = POSES["product"]
 POSES["announcement"] = ["curled up asleep in a cosy bed", "sitting calmly, relaxed", "loaf position on a blanket, content"]
@@ -340,7 +342,7 @@ def pick_character(product, category):
     return min(CHARS, key=lambda c: (used.count(c), random.random()))
 
 
-def make_post(category, when, product_key=None, discount=None, extra="", prices=None):
+def make_post(category, when, product_key=None, discount=None, extra="", prices=None, refs=None):
     prices = prices if prices is not None else load_prices()
     product = product_by_key(product_key) if product_key else None
     if category in ("product", "sale", "new_arrival") and not product:
@@ -357,6 +359,8 @@ def make_post(category, when, product_key=None, discount=None, extra="", prices=
                            for p in PRODUCTS if prices.get(p["sheet_name"])]
         if not post["catalog"]:
             raise ValueError("no products in stock in OneDrive")
+        post["layout"] = "shelf"
+        post["pose"] = random.choice(POSES["catalog_shelf"])
     if category == "product":
         used = [p.get("layout", "") for p in all_posts() if p.get("category") == "product"][-2:]
         post["layout"] = min(["", "lb", "lc"], key=lambda l: (used.count(l), random.random()))
@@ -371,8 +375,11 @@ def make_post(category, when, product_key=None, discount=None, extra="", prices=
             post["pose"] = t["pose"]
         post["edu"] = f"Topic: {t['topic']}. Points: " + " | ".join(t["points"])
     recent = [p.get("text", {}).get("headline") for p in all_posts()[-12:]]
-    write_post(post, product, recent, extra)
-    draw_and_render(post, product)
+    design = ai.describe_refs(refs, SETTINGS) if refs else ""
+    if design:
+        post["design"] = design
+    write_post(post, product, recent, extra + (f"\nThe owner sent example pictures; their style: {design}" if design else ""))
+    draw_and_render(post, product, image_note=(f"Style like the owner's examples: {design}" if design else ""), refs=refs)
     save_post(post)
     preview(post)
     return post
@@ -387,12 +394,12 @@ FACE_NOTE = {
 }
 
 
-def draw_and_render(post, product, image_note=""):
+def draw_and_render(post, product, image_note="", refs=None):
     scene = OUT / f"{post['id']}_bg.jpg"
     if image_note or not scene.exists():
         post.pop("face", None)  # new picture: find the face again
         ai.draw_scene(post["category"] + ("_" + post["layout"] if post.get("layout") else ""), post["character"], CHARS.get(post["character"], {}).get("desc", ""), post["pose"],
-                      SETTINGS, scene, note=image_note)
+                      SETTINGS, scene, note=image_note, refs=refs)
     render.render(post, product, f"../out/{scene.name}", SETTINGS, OUT / f"{post['id']}.jpg")
     if post.get("face_cover", 0) > 0.10 and not post.get("_redrawn"):
         # no layout keeps the cat's face clear: draw the picture once more with the face clearly placed
@@ -402,7 +409,8 @@ def draw_and_render(post, product, image_note=""):
                       CHARS.get(post["character"], {}).get("desc", ""), post["pose"], SETTINGS, scene,
                       note=(image_note + " " if image_note else "") +
                       "The cat's whole face must be clearly visible and looking toward the camera, placed exactly where the scene description says, "
-                      "never in the areas kept free for text. " + FACE_NOTE.get(post["category"] + ("_" + post["layout"] if post.get("layout") else ""), ""))
+                      "never in the areas kept free for text. " + FACE_NOTE.get(post["category"] + ("_" + post["layout"] if post.get("layout") else ""), ""),
+                      refs=refs)
         render.render(post, product, f"../out/{scene.name}", SETTINGS, OUT / f"{post['id']}.jpg")
     post.pop("_redrawn", None)
     post["image"] = f"out/{post['id']}.jpg"
@@ -475,8 +483,12 @@ Decide what post she wants. Return JSON:
     return ai.write_json(prompt, SETTINGS)
 
 
-def revise(post, note):
+def revise(post, note, refs=None):
     product = product_by_key(post.get("product"))
+    design = ai.describe_refs(refs, SETTINGS) if refs else ""
+    if design:
+        post["design"] = design
+        note = f"{note}\n(She sent example pictures. Their design: {design})"
     prompt = f"""{WRITE_RULES}{owner_rules()}
 Here is a post (JSON): {json.dumps({'category': post['category'], 'text': post['text'], 'caption': post.get('caption_body', post['caption']), 'pose': post['pose']}, ensure_ascii=False)}
 Allowed product facts: {'; '.join(f['en'] for f in product['facts']) if product else 'none'}
@@ -496,11 +508,14 @@ Return JSON: {{"text": updated text object with the same keys, "caption": update
     if out.get("character") in CHARS:
         post["character"] = out["character"]
     note_img = ""
-    if out.get("redraw_image"):
+    if out.get("redraw_image") or design:
         post["pose"] = out.get("pose") or post["pose"]
-        note_img = out.get("image_note") or note
+        note_img = (out.get("image_note") or note) + (f" Style like the owner's examples: {design}" if design else "")
+    if design and post["category"] == "catalog":
+        post["layout"] = "shelf"
+        post["pose"] = random.choice(POSES["catalog_shelf"])
     post.setdefault("notes", []).append(note)
-    draw_and_render(post, product, image_note=note_img)
+    draw_and_render(post, product, image_note=note_img, refs=refs)
     post["status"] = "pending"
     save_post(post)
     preview(post)
@@ -542,6 +557,18 @@ def handle(update, state):
         return
     msg = update.get("message") or {}
     text = (msg.get("text") or msg.get("caption") or "").strip()  # a photo with a caption counts too
+    refs = []
+    if msg.get("_ref_key"):
+        refs = state.get("refs", {}).pop(msg["_ref_key"], [])
+        if refs and not text:
+            state["last_refs"] = {"paths": refs, "t": time.time()}
+            if not msg.get("media_group_id") or msg.get("_first_in_group"):
+                tg.send("📷 ပုံ ရပါပြီ။ ဒီပုံလိုမျိုး ဘာလုပ်ချင်လဲ စာ (သို့) အသံနဲ့ ပြောပေးပါ")
+            return
+    if text and not refs and state.get("last_refs") and time.time() - state["last_refs"]["t"] < 900:
+        refs = state.pop("last_refs")["paths"]  # pictures sent just before this message
+    if refs:
+        state.pop("last_refs", None)
     voice = msg.get("voice") or msg.get("audio")
     if not text and voice and str(msg["chat"]["id"]) == cid:
         try:
@@ -590,8 +617,8 @@ def handle(update, state):
         pid = state.pop("awaiting_revision")
         post = get_post(pid)
         if post:
-            tg.send("🔁 ပြင်နေပါတယ်… ပုံအသစ် ၂–၃ မိနစ်အတွင်း ရောက်လာပါမယ်")
-            revise(post, text)
+            tg.send("🔁 ပြင်နေပါတယ်… ပုံအသစ် ၂–၃ မိနစ်အတွင်း ရောက်လာပါမယ်" + (f"\n📷 ပို့ထားတဲ့ ပုံ {len(refs)} ပုံကို နမူနာအဖြစ် ကြည့်ပါမယ်" if refs else ""))
+            revise(post, text, refs)
             return
     req = parse_request(text)
     if req.get("category") in (None, "none"):
@@ -606,7 +633,7 @@ def handle(update, state):
         except ValueError:
             t = now() + dt.timedelta(minutes=20)
     tg.send("🎨 Post အသစ် လုပ်နေပါတယ်… ၁–၂ မိနစ်လောက် စောင့်ပေးပါ")
-    make_post(req["category"], t.isoformat(), req.get("product"), req.get("discount"), extra=req.get("details") or text)
+    make_post(req["category"], t.isoformat(), req.get("product"), req.get("discount"), extra=req.get("details") or text, refs=refs)
 
 
 def publish_one(post):
@@ -682,6 +709,35 @@ def git_save(msg="bot update"):
         time.sleep(10)
 
 
+def save_ref_photos(ups, state):
+    """Download photos the owner sends (example pictures) and group the photos of one album together."""
+    groups = {}
+    for u in ups:
+        m = u.get("message") or {}
+        if not m.get("photo") or str(m.get("chat", {}).get("id")) != tg.chat_id():
+            continue
+        key = m.get("media_group_id") or str(m["message_id"])
+        try:
+            path = DATA / "refs" / f"{u['update_id']}.jpg"
+            path.parent.mkdir(exist_ok=True)
+            path.write_bytes(tg.download_file(m["photo"][-1]["file_id"]))
+        except Exception as e:
+            print("photo download failed:", e)
+            continue
+        groups.setdefault(key, []).append(str(path))
+        m["_ref_key"] = key
+    for key, paths in groups.items():
+        state.setdefault("refs", {}).setdefault(key, []).extend(paths)
+    # in an album, give all photos to the message that has the text (or the first one)
+    for key in groups:
+        msgs = [u["message"] for u in ups if (u.get("message") or {}).get("_ref_key") == key]
+        main = next((m for m in msgs if m.get("caption")), msgs[0])
+        main["_first_in_group"] = True
+        for m in msgs:
+            if m is not main:
+                m.pop("_ref_key", None)
+
+
 def poll():
     """Stay online for a while and answer Telegram instantly (long polling)."""
     import time
@@ -689,6 +745,26 @@ def poll():
     end = time.time() + minutes * 60
     state = load_json(DATA / "state.json", {"tg_offset": 0})
     last_publish_check = 0
+    jobs = load_json(DATA / "jobs.json", [])
+    for job in jobs:  # one-off jobs left by the developer (redo a picture without sending it yet)
+        try:
+            post = get_post(job["id"])
+            if job.get("layout"):
+                post["layout"] = job["layout"]
+            if job.get("pose"):
+                post["pose"] = job["pose"]
+            refs = [str(ROOT / x) for x in job.get("refs", [])]
+            design = ai.describe_refs(refs, SETTINGS) if refs else ""
+            if design:
+                post["design"] = design
+            draw_and_render(post, None, image_note=job.get("note", "") + (f" Style like the owner's examples: {design}" if design else ""), refs=refs)
+            post["held"] = True
+            save_post(post)
+        except Exception:
+            traceback.print_exc()
+    if jobs:
+        save_json(DATA / "jobs.json", [])
+        git_save("job done")
     moved = [p for p in all_posts() if p.get("repreview") or p.get("rerender")]
     for p in moved:  # posts whose date or layout was changed: show them again
         if p.pop("rerender", None):
@@ -700,6 +776,7 @@ def poll():
     while True:
         wait = 0 if minutes <= 0 else int(max(0, min(50, end - time.time())))
         ups = tg.updates(state.get("tg_offset", 0), wait)
+        save_ref_photos(ups, state)
         for u in ups:
             state["tg_offset"] = u["update_id"] + 1
             save_json(DATA / "state.json", state)

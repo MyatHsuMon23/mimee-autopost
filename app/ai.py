@@ -18,6 +18,7 @@ STYLE = {
     "new_arrival": "bright room with a smooth soft lavender painted wall and plants. The top 35% is ONLY empty plain wall. Cat on the RIGHT side, from the middle down. Keep the left 50% simple (product info goes there).",
     "announcement": "bright cosy room with a smooth cream or soft yellow painted wall. The top 65% is ONLY empty plain wall (announcement text goes there). Cat small at the BOTTOM CENTRE, cosy.",
     "meme": "bright room with a smooth sunny yellow painted wall. The top 30% is ONLY empty plain wall (caption goes there). Cat large in the CENTRE-LEFT, lower 65%. Keep a little space on the right side for a speech bubble.",
+    "catalog_shelf": "bright, airy, soft-focus living room: cream or warm white wall, soft daylight from a window, blurred green plants. A long plain WHITE display ledge (like a clean white shelf or podium top) runs straight across the whole width; its top edge is at about 44% of the image height. Below the ledge the picture is simple and plain (white podium front, light floor) because real product bags are added there later. The cat is BEHIND the ledge in the LEFT half: leaning forward over it, both front paws resting on top of the ledge, face clearly visible and looking at the camera, its head between 10% and 36% of the image height and between 10% and 50% of the width. The RIGHT half above the ledge is plain bright wall with nothing in it (title goes there).",
     "catalog": "cosy bright living room with a smooth WARM painted wall (cream, soft peach or butter-yellow; NOT blue, NOT grey). The cat is in the UPPER RIGHT part of the image (inside the top 42%, right 40%), whole cat visible. The top-left area is ONLY empty plain wall (title goes there). The lower 55% of the image is a simple plain floor or rug with nothing on it (a product card covers it).",
     "cute": "bright colourful cosy home with a smooth bright painted wall (aqua, peach or mint). The top 30% is ONLY empty plain wall. Cat large in the CENTRE, lower 65%.",
 }
@@ -148,7 +149,29 @@ def find_face(image_path, settings):
     return [x0, y0, x1, y1]
 
 
-def draw_scene(category, character, char_desc, pose, settings, out_path, note=""):
+def describe_refs(paths, settings):
+    """Look at the owner's example pictures and describe their design in English (for the image and text writers)."""
+    paths = [x for x in (paths or []) if pathlib.Path(x).exists()]
+    if not paths:
+        return ""
+    parts = [{"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(pathlib.Path(x).read_bytes()).decode()}} for x in paths[:4]]
+    parts.append({"text": "These are example posters the owner of a small cat-food shop likes. Describe their DESIGN so a designer can make "
+                          "something in the same style: overall mood and colours, background, where the cat is and what pose it has, how products are "
+                          "arranged, decorations (hearts, sparkles, badges), where and how the title sits. English, max 110 words. "
+                          'Return JSON {"design": "..."}'})
+    try:
+        key = os.environ["GEMINI_API_KEY"]
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{settings['gemini_model']}:generateContent?key={key}"
+        r = requests.post(url, json={"contents": [{"role": "user", "parts": parts}],
+                                     "generationConfig": {"responseMimeType": "application/json", "temperature": 0.2}}, timeout=120)
+        r.raise_for_status()
+        return json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"]).get("design", "")
+    except Exception as e:
+        print("reference check failed:", e)
+        return ""
+
+
+def draw_scene(category, character, char_desc, pose, settings, out_path, note="", refs=None):
     key = os.environ["OPENAI_API_KEY"]
     prompt = (f"The reference image is a character sheet of ONE specific cat named {character}. Draw exactly this same cat: "
               f"{char_desc}. Match the reference exactly: same body shape and size, fur length, colours, markings, face shape, eye colour and collar. "
@@ -160,6 +183,11 @@ def draw_scene(category, character, char_desc, pose, settings, out_path, note=""
                   f"A real-looking cat of any common breed with a hilarious, very expressive face: {pose}. "
                   f"Photorealistic, like a smartphone photo, bright colours. Scene: {STYLE.get(category, STYLE.get(category.split('_')[0], STYLE['cute']))} "
                   f"No text, letters, logos or watermarks. Keep the top-left corner plain. Only one cat. {note}")
+    refs = [pathlib.Path(x) for x in (refs or []) if pathlib.Path(x).exists()][:3]
+    if refs:
+        prompt += (" The first image shows the cat to draw. The OTHER attached images are STYLE EXAMPLES from the shop owner: follow their mood, "
+                   "lighting, colours, composition and the idea of the cat's pose and placement, but keep the layout rules above. "
+                   "Never copy their text, logos, prices or product bags.")
     sheet = ROOT / "assets" / "characters" / f"{character}.jpg"
     models = [settings["image_model"]] + [m for m in settings.get("image_model_fallbacks", []) if m != settings["image_model"]]
     last = ""
@@ -169,13 +197,14 @@ def draw_scene(category, character, char_desc, pose, settings, out_path, note=""
             data["quality"] = settings["image_quality"]
         data["input_fidelity"] = "high"
         for attempt in range(3):
-            if character == "MemeCat":
+            if character == "MemeCat" and not refs:
                 body = {k: v for k, v in data.items() if k != "input_fidelity"}
                 body["n"] = 1
                 r = requests.post("https://api.openai.com/v1/images/generations", headers={"Authorization": f"Bearer {key}"},
                                   json=body, timeout=300)
             else:
-                files = [("image[]", (sheet.name, sheet.read_bytes(), "image/jpeg"))]
+                files = ([] if character == "MemeCat" else [("image[]", (sheet.name, sheet.read_bytes(), "image/jpeg"))]) + \
+                        [("image[]", (x.name, x.read_bytes(), "image/jpeg")) for x in refs]
                 r = requests.post("https://api.openai.com/v1/images/edits", headers={"Authorization": f"Bearer {key}"},
                                   files=files, data=data, timeout=300)
             if r.status_code == 200:
