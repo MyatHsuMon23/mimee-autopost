@@ -8,7 +8,7 @@
  "discount": null,
  "extra": "Royal Canin ၆ မျိုးလုံးကို ပုံတစ်ပုံထဲမှာ စုပြပြီး ဒီနေ့ ည ၇ နာရီ (မြန်မာအချိန်) တင်ရန်။",
  "character": "Luna",
- "pose": "Sitting upright with a slight head tilt and a bright, curious expression.",
+ "pose": "leaning forward over the ledge with both front paws on it, curious happy face",
  "catalog": [
   {
    "key": "Regular Fit 32",
@@ -118,12 +118,15 @@
  "notes": [
   "see the attached image, and I want that kind of cute poster, so generate new image by looking at these images as reference"
  ],
- "face": [
-  0.696,
-  0.068,
-  0.917,
-  0.245
- ],
  "mirror": "",
- "face_cover": 0
+ "face_cover": 0,
+ "layout": "shelf",
+ "design": "Bright, clean, and friendly style with a warm, welcoming mood. The color palette features pastel and vibrant tones like yellow, pink, and blue, matching the brand's packaging. The background is a soft, out-of-focus indoor setting, resembling a cozy home. A cute cat rests on an elevated white platform at the top, looking curiously upward. Below, six Royal Canin cat food bags are neatly arranged in a two-row grid on a marble surface. Decorations include playful hand-drawn hearts, sparkles, and icons or badges highlighting key benefits. The title sits prominently in the upper right, styled with a handwritten, elegant font next to the brand logo.",
+ "face": [
+  0.201,
+  0.058,
+  0.483,
+  0.252
+ ],
+ "held": true
 }
