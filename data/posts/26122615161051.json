@@ -122,11 +122,11 @@
  "face_cover": 0,
  "layout": "shelf",
  "design": "Both posters feature a clean, bright, and professional aesthetic with a warm, friendly, and trustworthy mood. The background is a soft, out-of-focus indoor setting with warm lighting, wood tones, and hints of greenery. A cute, happy cat is positioned prominently at the top, lounging comfortably. The product bags are neatly arranged in a balanced two-row grid below the cat, each accompanied by a distinct label card. Playful vector decorations like small hearts, sparkles, and paw prints accent the scenes. The brand logo and main promotional title sit clearly at the top right, utilizing bold red and blue typography with clean hierarchy.",
- "held": true,
  "face": [
   0.178,
   0.128,
   0.465,
   0.335
- ]
+ ],
+ "repreview": true
 }
