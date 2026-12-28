@@ -109,15 +109,19 @@ def build(post, product, scene_path, settings):
                          f'<td class=p>{price(it, 1000)}</td><td class=p>{price(it, 400)}</td></tr>' for it in its)
         b = post.get("board")
         if post.get("layout") == "board" and b:
+            b = refine_board(b, (T / scene_path).resolve())
             # the image is 1080 wide and shown from the top, so image fractions map straight to page pixels
             x0, y0, x1, y1 = b[0] * 1080, b[1] * 1620, b[2] * 1080, min(b[3] * 1620, 1228)
             h = y1 - y0
             top = max(y0 + 60, y0 + h * 0.09)  # leave room for the cat's paws on the top edge
-            liststyle = (f"left:{x0 + 22:.0f}px;top:{top:.0f}px;width:{x1 - x0 - 44:.0f}px;height:{y1 - top - 8:.0f}px;"
+            liststyle = (f"left:{x0 + 16:.0f}px;top:{top:.0f}px;width:{x1 - x0 - 32:.0f}px;height:{y1 - top - 8:.0f}px;"
                          "background:transparent;border:0;box-shadow:none;padding:0")
+            room = 1070 - (x1 + 10)
+            if room < 440:  # keep the bags off the board
+                threestyle = f"transform:scale({max(room, 300) / 440:.3f});transform-origin:right bottom"
         else:
             liststyle = ""
-        v.update(HEADLINE=esc(t.get("headline")), SUBTEXT=esc(t.get("subtext")), BAGS=bags, LABELS=labels, LISTSTYLE=liststyle)
+        v.update(THREESTYLE=locals().get("threestyle", ""), HEADLINE=esc(t.get("headline")), SUBTEXT=esc(t.get("subtext")), BAGS=bags, LABELS=labels, LISTSTYLE=liststyle)
         return "catalog_shelf", v
     if cat == "catalog":
         items = []
@@ -237,6 +241,51 @@ MEASURE = """(face) => {
 EXTRA_CSS = """<style>.mirror .bgimg,.mirror .scene{transform:scaleX(-1)}
 .bubl .bub{left:30px;right:auto}.bubl .bub svg{left:auto;right:30px;transform:scaleX(-1)}
 .bubt .bub{top:420px}.bubb .bub{top:900px}</style>"""
+
+
+def refine_board(b, path):
+    """The AI's board box is rough: walk over the white surface to find its real top and bottom edges."""
+    try:
+        from PIL import Image
+        im = Image.open(path).convert("RGB")
+        W, H = im.size
+        px = im.load()
+        white = lambda x, y: min(px[x, y]) > 215 and max(px[x, y]) - min(px[x, y]) < 30
+        tops, bots = [], []
+        for fx in (0.18, 0.5, 0.82):
+            x = int((b[0] + (b[2] - b[0]) * fx) * W)
+            y = int((b[1] + (b[3] - b[1]) * 0.5) * H)
+            if not (0 <= x < W and 0 <= y < H) or not white(x, y):
+                continue
+            t = y
+            while t > 0 and white(x, t - 1):
+                t -= 1
+            d = y
+            while d < H - 1 and white(x, d + 1):
+                d += 1
+            tops.append(t / H)
+            bots.append(d / H)
+        if tops:
+            b = [b[0], min(tops), b[2], max(bots)]
+        lefts, rights = [], []
+        for fy in (0.6, 0.75, 0.9):
+            y = int((b[1] + (b[3] - b[1]) * fy) * H)
+            x = int((b[0] + b[2]) / 2 * W)
+            if not (0 <= y < H) or not white(x, y):
+                continue
+            l = x
+            while l > 0 and white(l - 1, y):
+                l -= 1
+            r = x
+            while r < W - 1 and white(r + 1, y):
+                r += 1
+            lefts.append(l / W)
+            rights.append(r / W)
+        if lefts:
+            b = [max(lefts), b[1], min(rights), b[3]]
+    except Exception as e:
+        print("board refine failed:", e)
+    return b
 
 
 SHORT = {"Regular Fit 32": "Fit 32", "Hair & Skin Care": "Hair & Skin", "Urinary Care": "Urinary"}

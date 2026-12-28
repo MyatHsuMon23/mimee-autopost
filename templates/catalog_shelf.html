@@ -37,11 +37,13 @@ h1{font-size:72px;line-height:1.38;overflow:hidden;width:100%}
 <svg class="dood" style="right:40px;top:640px;width:50px" viewBox="0 0 60 60"><path d="M30 52 C10 38 4 26 10 16 C16 6 28 8 30 18 C32 8 44 6 50 16 C56 26 50 38 30 52Z" fill="none" stroke="#1D3A6E" stroke-width="5" stroke-linejoin="round"/></svg>
 <svg class="dood" style="left:40px;top:640px;width:70px" viewBox="0 0 70 70"><g stroke="#1D3A6E" stroke-width="6" stroke-linecap="round"><path d="M10 40 L30 46"/><path d="M18 18 L34 34"/><path d="M42 8 L44 28"/></g></svg>
 <svg class="dood" style="right:30px;top:700px;width:60px;transform:scaleX(-1)" viewBox="0 0 70 70"><g stroke="#1D3A6E" stroke-width="6" stroke-linecap="round"><path d="M10 40 L30 46"/><path d="M18 18 L34 34"/><path d="M42 8 L44 28"/></g></svg>
-<div class="three">{{BAGS}}</div>
+<div class="three" style="{{THREESTYLE}}">{{BAGS}}</div>
 <div class="list" style="{{LISTSTYLE}}"><table><tr><th>အစာအမျိုးအစား</th><th>1kg</th><th>400g</th></tr>{{LABELS}}</table></div>
 <div class="wave"><svg viewBox="0 0 1080 130" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%"><path d="M0 34 C260 0 520 58 780 26 C900 12 1000 14 1080 28 L1080 130 L0 130Z" fill="#1D3A6E"/></svg>
 <div class="in"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h6l5 22h22l5-15H13"/><circle cx="18" cy="38" r="3"/><circle cx="34" cy="38" r="3"/></svg><span>ရန်ကုန် အိမ်အရောက်ပို့</span><i>•</i><span>COD / KPay</span></div>
 <svg class="paw" style="left:40px" viewBox="0 0 50 50"><g fill="#BFD4F2"><ellipse cx="25" cy="33" rx="12" ry="10"/><circle cx="11" cy="20" r="5.5"/><circle cx="20" cy="11" r="5.5"/><circle cx="31" cy="11" r="5.5"/><circle cx="40" cy="20" r="5.5"/></g></svg>
 <svg class="paw" style="right:40px" viewBox="0 0 50 50"><g fill="#BFD4F2"><ellipse cx="25" cy="33" rx="12" ry="10"/><circle cx="11" cy="20" r="5.5"/><circle cx="20" cy="11" r="5.5"/><circle cx="31" cy="11" r="5.5"/><circle cx="40" cy="20" r="5.5"/></g></svg></div>
-{{WRAP}}<script>document.fonts.ready.then(function(){document.querySelectorAll(".top h1,.top .sub,.repack").forEach(function(el){
+{{WRAP}}<script>document.fonts.ready.then(function(){var l=document.querySelector('.list'),t=l&&l.querySelector('table');if(!t||!l.style.height)return;
+var H=parseFloat(l.style.height),f=28;while(t.offsetHeight>H&&f>16){f-=1;t.querySelectorAll('td').forEach(function(td){td.style.fontSize=f+'px';td.style.paddingTop='3px';td.style.paddingBottom='2px';});
+t.querySelectorAll('td.p b').forEach(function(b){b.style.fontSize=f+'px'});}});</script><script>document.fonts.ready.then(function(){document.querySelectorAll(".top h1,.top .sub,.repack").forEach(function(el){
 var f=parseFloat(getComputedStyle(el).fontSize);while(el.scrollWidth>el.clientWidth+2&&f>12){f-=1;el.style.fontSize=f+"px";}});});</script></body></html>
