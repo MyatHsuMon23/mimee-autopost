@@ -98,7 +98,7 @@ def build(post, product, scene_path, settings):
         its = post.get("catalog", [])[:6]
         bags = "".join(f'<img src="{A}/products/{it["bag"]}">' for it in its)
         labels = "".join(
-            f'<div class=lab><div class=nm>{esc(it["key"])}</div>' + "".join(
+            f'<div class=lab><div class=nm>{esc(SHORT.get(it["key"], it["key"]))}</div>' + "".join(
                 f'<div class=pr>{esc(z["label"])} <b>{money(z["price"])}</b></div>' for z in sorted(it["sizes"][:2], key=lambda z: -z.get("grams", 0))) + "</div>"
             for it in its)
         v.update(HEADLINE=esc(t.get("headline")), SUBTEXT=esc(t.get("subtext")), BAGS=bags, LABELS=labels)
@@ -221,6 +221,9 @@ MEASURE = """(face) => {
 EXTRA_CSS = """<style>.mirror .bgimg,.mirror .scene{transform:scaleX(-1)}
 .bubl .bub{left:30px;right:auto}.bubl .bub svg{left:auto;right:30px;transform:scaleX(-1)}
 .bubt .bub{top:420px}.bubb .bub{top:900px}</style>"""
+
+
+SHORT = {"Regular Fit 32": "Fit 32", "Hair & Skin Care": "Hair & Skin", "Urinary Care": "Urinary"}
 
 
 def variants(post):
