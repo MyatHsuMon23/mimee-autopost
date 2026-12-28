@@ -18,6 +18,7 @@ STYLE = {
     "new_arrival": "bright room with a smooth soft lavender painted wall and plants. The top 35% is ONLY empty plain wall. Cat on the RIGHT side, from the middle down. Keep the left 50% simple (product info goes there).",
     "announcement": "bright cosy room with a smooth cream or soft yellow painted wall. The top 65% is ONLY empty plain wall (announcement text goes there). Cat small at the BOTTOM CENTRE, cosy.",
     "meme": "bright room with a smooth sunny yellow painted wall. The top 30% is ONLY empty plain wall (caption goes there). Cat large in the CENTRE-LEFT, lower 65%. Keep a little space on the right side for a speech bubble.",
+    "catalog_board": "bright, sunny, vivid and colourful cosy living room with warm sunlight, rich colours and good contrast (cream-peach wall, green plants, soft rug). In the LOWER LEFT stands a large, upright, completely BLANK white board (a clean white sign board with a thin light-wood frame), from about 50% to 93% of the image height and from 2% to 58% of the width; its white surface is empty, with nothing written or drawn on it. The cat is BEHIND the board and leans over its top edge, both front paws resting on top of the board, so the paws hang a little over the top edge; the cat's head is above the board, between 22% and 48% of the image height and between 10% and 50% of the width. The UPPER RIGHT is plain bright wall (title goes there). The LOWER RIGHT (right 40%, below 55% height) is a plain light shelf or floor surface with nothing on it (real product bags are added there). NO bags, packages, boxes, text or letters anywhere.",
     "catalog_shelf": "bright, airy, soft-focus living room: cream or warm white wall, soft daylight from a window, blurred green plants. A long plain WHITE display ledge (like a clean white shelf or podium top) runs straight across the whole width; its top edge is at about 44% of the image height. Below the ledge the picture is simple and plain (white podium front, light floor): absolutely NO bags, packages, boxes or products anywhere in the picture (real product photos are added later). The cat is BEHIND the ledge in the LEFT half: leaning forward over it, both front paws resting on top of the ledge, face clearly visible and looking at the camera, its head between 10% and 36% of the image height and between 10% and 50% of the width. The RIGHT half above the ledge is plain bright wall with nothing in it (title goes there).",
     "catalog": "cosy bright living room with a smooth WARM painted wall (cream, soft peach or butter-yellow; NOT blue, NOT grey). The cat is in the UPPER RIGHT part of the image (inside the top 42%, right 40%), whole cat visible. The top-left area is ONLY empty plain wall (title goes there). The lower 55% of the image is a simple plain floor or rug with nothing on it (a product card covers it).",
     "cute": "bright colourful cosy home with a smooth bright painted wall (aqua, peach or mint). The top 30% is ONLY empty plain wall. Cat large in the CENTRE, lower 65%.",
@@ -112,14 +113,20 @@ FACE_Q = ('Find the cat\'s head (face with eyes, nose, mouth and ears) in this i
           'with values from 0 to 1000 relative to the image size. If there is no cat, return {"box_2d": null}.')
 
 
-def find_face(image_path, settings):
+def find_board(image_path, settings):
+    """Where is the blank white board in the picture? [x0, y0, x1, y1] as 0-1 fractions, or None."""
+    return find_face(image_path, settings, q=('Find the large blank white board (sign board) in this image: its flat white writing surface. '
+                                              'Return JSON {"box_2d": [ymin, xmin, ymax, xmax]} with values from 0 to 1000. If there is none, return {"box_2d": null}.'))
+
+
+def find_face(image_path, settings, q=None):
     """Where is the cat's face? Returns [x0, y0, x1, y1] as 0-1 fractions of the image, or None."""
     data = base64.b64encode(pathlib.Path(image_path).read_bytes()).decode()
     b = None
     try:
         key = os.environ["GEMINI_API_KEY"]
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{settings['gemini_model']}:generateContent?key={key}"
-        body = {"contents": [{"role": "user", "parts": [{"inline_data": {"mime_type": "image/jpeg", "data": data}}, {"text": FACE_Q}]}],
+        body = {"contents": [{"role": "user", "parts": [{"inline_data": {"mime_type": "image/jpeg", "data": data}}, {"text": q or FACE_Q}]}],
                 "generationConfig": {"responseMimeType": "application/json", "temperature": 0}}
         r = requests.post(url, json=body, timeout=90)
         print("gemini face:", r.status_code, r.text[:300])
@@ -134,7 +141,7 @@ def find_face(image_path, settings):
                                   headers={"Authorization": f"Bearer {os.environ['OPENAI_API_KEY']}"},
                                   json={"model": model, "response_format": {"type": "json_object"},
                                         "messages": [{"role": "user", "content": [
-                                            {"type": "text", "text": FACE_Q},
+                                            {"type": "text", "text": q or FACE_Q},
                                             {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{data}"}}]}]}, timeout=120)
                 print("openai face:", model, r.status_code, r.text[:200])
                 if r.status_code == 200:

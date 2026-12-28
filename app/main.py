@@ -291,6 +291,9 @@ POSES = {
              "rolling on its back on a rug, paws curled, playful"],
 }
 POSES["sale"] = POSES["product"]
+POSES["catalog_board"] = ["leaning over the board with both front paws on its top edge, head tilted sweetly, soft happy half-closed eyes",
+                         "leaning over the board, paws on top, playful curious look with ears perked, a little head tilt",
+                         "resting its chin near its paws on top of the board, gentle slow blink, very cuddly and content"]
 POSES["catalog_shelf"] = ["leaning forward over the ledge with both front paws on it, curious happy face", "leaning over the ledge, head tilted, soft loving eyes", "peeking over the ledge, paws resting on it, gentle slow blink"]
 POSES["catalog"] = ["sitting proudly, tail curled around its paws, slow blink", "lying in a relaxed loaf, content", "sitting upright, head tilted, curious and happy"]
 POSES["new_arrival"] = POSES["product"]
@@ -359,8 +362,8 @@ def make_post(category, when, product_key=None, discount=None, extra="", prices=
                            for p in PRODUCTS if prices.get(p["sheet_name"])]
         if not post["catalog"]:
             raise ValueError("no products in stock in OneDrive")
-        post["layout"] = "shelf"
-        post["pose"] = random.choice(POSES["catalog_shelf"])
+        post["layout"] = "board"
+        post["pose"] = random.choice(POSES["catalog_board"])
     if category == "product":
         used = [p.get("layout", "") for p in all_posts() if p.get("category") == "product"][-2:]
         post["layout"] = min(["", "lb", "lc"], key=lambda l: (used.count(l), random.random()))
@@ -400,6 +403,8 @@ def draw_and_render(post, product, image_note="", refs=None):
         post.pop("face", None)  # new picture: find the face again
         ai.draw_scene(post["category"] + ("_" + post["layout"] if post.get("layout") else ""), post["character"], CHARS.get(post["character"], {}).get("desc", ""), post["pose"],
                       SETTINGS, scene, note=image_note, refs=refs)
+    if post.get("layout") == "board" and (image_note or not post.get("board")):
+        post["board"] = ai.find_board(scene, SETTINGS)
     render.render(post, product, f"../out/{scene.name}", SETTINGS, OUT / f"{post['id']}.jpg")
     if post.get("face_cover", 0) > 0.10 and not post.get("_redrawn"):
         # no layout keeps the cat's face clear: draw the picture once more with the face clearly placed
@@ -412,6 +417,9 @@ def draw_and_render(post, product, image_note="", refs=None):
                       "never in the areas kept free for text. " + FACE_NOTE.get(post["category"] + ("_" + post["layout"] if post.get("layout") else ""), ""),
                       refs=refs)
         render.render(post, product, f"../out/{scene.name}", SETTINGS, OUT / f"{post['id']}.jpg")
+        if post.get("layout") == "board":
+            post["board"] = ai.find_board(scene, SETTINGS)
+            render.render(post, product, f"../out/{scene.name}", SETTINGS, OUT / f"{post['id']}.jpg")
     post.pop("_redrawn", None)
     post["image"] = f"out/{post['id']}.jpg"
 
@@ -512,8 +520,8 @@ Return JSON: {{"text": updated text object with the same keys, "caption": update
         post["pose"] = out.get("pose") or post["pose"]
         note_img = (out.get("image_note") or note) + (f" Style like the owner's examples: {design}" if design else "")
     if design and post["category"] == "catalog":
-        post["layout"] = "shelf"
-        post["pose"] = random.choice(POSES["catalog_shelf"])
+        post["layout"] = "board"
+        post["pose"] = random.choice(POSES["catalog_board"])
     post.setdefault("notes", []).append(note)
     draw_and_render(post, product, image_note=note_img, refs=refs)
     post["status"] = "pending"

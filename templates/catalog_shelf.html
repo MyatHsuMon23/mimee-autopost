@@ -1,6 +1,6 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="fun.css"><style>
 body{background:#FBF6EE}
-.scene{position:absolute;left:0;top:0;width:1080px;height:1350px;object-fit:cover;object-position:center top}
+.scene{position:absolute;left:0;top:0;width:1080px;height:1350px;object-fit:cover;object-position:center top;filter:saturate(1.28) contrast(1.08) brightness(1.03)}
 .top{position:absolute;left:540px;right:30px;top:60px;height:560px;z-index:5;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:20px}
 h1{font-size:72px;line-height:1.38;overflow:hidden;width:100%}
 .sub{font-family:'Noto Sans Myanmar';font-weight:700;font-size:32px;line-height:1.5;overflow:hidden;width:100%}
@@ -9,13 +9,22 @@ h1{font-size:72px;line-height:1.38;overflow:hidden;width:100%}
 .repack{display:flex;align-items:center;gap:10px;background:#fff;border:3px solid #1D3A6E;border-radius:40px;padding:8px 20px 6px;box-shadow:0 6px 14px rgba(0,0,0,.14);font-family:"Noto Sans Myanmar";font-weight:700;font-size:25px;line-height:1.4;color:#1D3A6E;white-space:nowrap;max-width:100%;overflow:hidden}
 .repack svg{flex:0 0 36px;width:36px}
 .repack b{color:var(--acc)}
-.bags{position:absolute;left:14px;right:14px;top:690px;height:380px;z-index:4;display:flex;justify-content:space-between;align-items:flex-end;gap:6px}
-.bags img{flex:1;min-width:0;height:375px;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 16px 14px rgba(0,0,0,.28)) drop-shadow(0 3px 3px rgba(0,0,0,.18))}
-.labels{position:absolute;left:10px;right:10px;top:1080px;z-index:6;display:flex;justify-content:space-between;gap:6px}
-.lab{flex:1;min-width:0;background:#fff;border:3px solid #1D3A6E;border-radius:24px;padding:6px 2px 6px;text-align:center;box-shadow:0 6px 12px rgba(0,0,0,.14)}
-.lab .nm{font-family:'NotoLatinBold','Noto Sans Myanmar';font-weight:700;font-size:27px;line-height:1.15;color:#1D3A6E;white-space:nowrap}
-.lab .pr{font-family:'Noto Sans Myanmar';font-weight:700;font-size:21px;line-height:1.3;color:#2B2B2B;white-space:nowrap}
-.lab .pr b{color:var(--acc);font-size:26px}
+.list{position:absolute;left:22px;top:722px;width:600px;z-index:6;background:rgba(255,255,255,.97);border:4px solid #1D3A6E;border-radius:30px;padding:12px 20px 8px;box-shadow:0 10px 22px rgba(0,0,0,.16)}
+.list table{width:100%;border-collapse:collapse}
+.list[style*="transparent"] table{height:100%}
+.list[style*="transparent"] td{text-shadow:0 0 6px #fff}
+.list th{font-family:'NotoLatinBold','Noto Sans Myanmar';font-size:24px;color:#fff;background:#1D3A6E;padding:6px 8px}
+.list th:first-child{border-radius:14px 0 0 14px;text-align:left;padding-left:16px} .list th:last-child{border-radius:0 14px 14px 0}
+.list td{font-family:'NotoLatinBold','Noto Sans Myanmar';font-weight:700;font-size:28px;padding:5px 6px 3px;border-bottom:2px dashed #D9DFEA;white-space:nowrap}
+.list tr:last-child td{border-bottom:0}
+.list td.n{color:#1D3A6E;text-align:left;padding-left:8px} .list td.n i{font-style:normal;color:var(--acc);margin-right:8px}
+.list td.p{text-align:right;color:#2B2B2B} .list td.p b{color:var(--acc)}
+.list .u{font-size:18px;color:#666;font-weight:400;margin-left:2px}
+.three{position:absolute;right:10px;top:770px;width:440px;height:440px;z-index:5}
+.three img{position:absolute;bottom:0;object-fit:contain;filter:saturate(1.2) contrast(1.08) drop-shadow(0 16px 14px rgba(0,0,0,.28)) drop-shadow(0 3px 3px rgba(0,0,0,.18))}
+.three img:nth-child(1){height:300px;width:150px;right:285px;transform:rotate(-5deg)}
+.three img:nth-child(2){height:370px;width:180px;right:125px;z-index:2}
+.three img:nth-child(3){height:300px;width:150px;right:0;transform:rotate(5deg)}
 .wave{position:absolute;left:0;right:0;bottom:0;height:130px;z-index:3}
 .wave .in{position:absolute;left:0;right:0;bottom:24px;display:flex;align-items:center;justify-content:center;gap:16px;color:#fff;font-family:"Noto Sans Myanmar";font-weight:700;font-size:32px}
 .wave .in svg{width:44px} .wave .in i{font-style:normal;color:#FFC94A}
@@ -27,12 +36,12 @@ h1{font-size:72px;line-height:1.38;overflow:hidden;width:100%}
 <svg class="dood" style="left:448px;top:96px;width:50px" viewBox="0 0 60 60"><path d="M30 52 C10 38 4 26 10 16 C16 6 28 8 30 18 C32 8 44 6 50 16 C56 26 50 38 30 52Z" fill="none" stroke="#1D3A6E" stroke-width="5" stroke-linejoin="round"/></svg>
 <svg class="dood" style="right:40px;top:640px;width:50px" viewBox="0 0 60 60"><path d="M30 52 C10 38 4 26 10 16 C16 6 28 8 30 18 C32 8 44 6 50 16 C56 26 50 38 30 52Z" fill="none" stroke="#1D3A6E" stroke-width="5" stroke-linejoin="round"/></svg>
 <svg class="dood" style="left:40px;top:640px;width:70px" viewBox="0 0 70 70"><g stroke="#1D3A6E" stroke-width="6" stroke-linecap="round"><path d="M10 40 L30 46"/><path d="M18 18 L34 34"/><path d="M42 8 L44 28"/></g></svg>
-<svg class="dood" style="right:30px;top:760px;width:70px;transform:scaleX(-1)" viewBox="0 0 70 70"><g stroke="#1D3A6E" stroke-width="6" stroke-linecap="round"><path d="M10 40 L30 46"/><path d="M18 18 L34 34"/><path d="M42 8 L44 28"/></g></svg>
-<div class="bags">{{BAGS}}</div>
-<div class="labels">{{LABELS}}</div>
+<svg class="dood" style="right:30px;top:700px;width:60px;transform:scaleX(-1)" viewBox="0 0 70 70"><g stroke="#1D3A6E" stroke-width="6" stroke-linecap="round"><path d="M10 40 L30 46"/><path d="M18 18 L34 34"/><path d="M42 8 L44 28"/></g></svg>
+<div class="three">{{BAGS}}</div>
+<div class="list" style="{{LISTSTYLE}}"><table><tr><th>အစာအမျိုးအစား</th><th>1kg</th><th>400g</th></tr>{{LABELS}}</table></div>
 <div class="wave"><svg viewBox="0 0 1080 130" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%"><path d="M0 34 C260 0 520 58 780 26 C900 12 1000 14 1080 28 L1080 130 L0 130Z" fill="#1D3A6E"/></svg>
 <div class="in"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h6l5 22h22l5-15H13"/><circle cx="18" cy="38" r="3"/><circle cx="34" cy="38" r="3"/></svg><span>ရန်ကုန် အိမ်အရောက်ပို့</span><i>•</i><span>COD / KPay</span></div>
 <svg class="paw" style="left:40px" viewBox="0 0 50 50"><g fill="#BFD4F2"><ellipse cx="25" cy="33" rx="12" ry="10"/><circle cx="11" cy="20" r="5.5"/><circle cx="20" cy="11" r="5.5"/><circle cx="31" cy="11" r="5.5"/><circle cx="40" cy="20" r="5.5"/></g></svg>
 <svg class="paw" style="right:40px" viewBox="0 0 50 50"><g fill="#BFD4F2"><ellipse cx="25" cy="33" rx="12" ry="10"/><circle cx="11" cy="20" r="5.5"/><circle cx="20" cy="11" r="5.5"/><circle cx="31" cy="11" r="5.5"/><circle cx="40" cy="20" r="5.5"/></g></svg></div>
-{{WRAP}}<script>document.fonts.ready.then(function(){document.querySelectorAll(".top h1,.top .sub,.repack,.lab .pr,.lab .nm").forEach(function(el){
+{{WRAP}}<script>document.fonts.ready.then(function(){document.querySelectorAll(".top h1,.top .sub,.repack").forEach(function(el){
 var f=parseFloat(getComputedStyle(el).fontSize);while(el.scrollWidth>el.clientWidth+2&&f>12){f-=1;el.style.fontSize=f+"px";}});});</script></body></html>

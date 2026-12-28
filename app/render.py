@@ -94,14 +94,29 @@ def build(post, product, scene_path, settings):
                  BAG_IMG=bag, BAG_LABEL="", PRICES=price_pills(sizes),
                  PACK=(f'<div class="pack"><img src="{A}/products/{product["pack"]}"><div>ခွဲထုပ် {esc(" / ".join(s["label"] for s in reversed(sizes[:2])))}</div></div>' if product.get("pack") else ""))
         return "product", v
-    if cat == "catalog" and post.get("layout") == "shelf":
+    if cat == "catalog" and post.get("layout") in ("shelf", "board"):
         its = post.get("catalog", [])[:6]
-        bags = "".join(f'<img src="{A}/products/{it["bag"]}">' for it in its)
-        labels = "".join(
-            f'<div class=lab><div class=nm>{esc(SHORT.get(it["key"], it["key"]))}</div>' + "".join(
-                f'<div class=pr>{esc(z["label"])} <b>{money(z["price"])}</b></div>' for z in sorted(it["sizes"][:2], key=lambda z: -z.get("grams", 0))) + "</div>"
-            for it in its)
-        v.update(HEADLINE=esc(t.get("headline")), SUBTEXT=esc(t.get("subtext")), BAGS=bags, LABELS=labels)
+        show = [it for it in its if it["key"] in ("Regular Fit 32", "Kitten", "Persian")]
+        show = (show + [it for it in its if it not in show])[:3]
+        show = [show[1], show[0], show[2]] if len(show) == 3 else show  # most popular in the middle
+        bags = "".join(f'<img src="{A}/products/{it["bag"]}">' for it in show)
+
+        def price(it, grams):
+            z = next((z for z in it["sizes"] if z.get("grams", 0) >= 900) if grams == 1000 else
+                     (z for z in it["sizes"] if z.get("grams", 0) < 900), None)
+            return f'<b>{money(z["price"])}</b>' if z else "–"
+        labels = "".join(f'<tr><td class=n><i>✓</i>{esc(SHORT.get(it["key"], it["key"]))}</td>'
+                         f'<td class=p>{price(it, 1000)}</td><td class=p>{price(it, 400)}</td></tr>' for it in its)
+        b = post.get("board")
+        if post.get("layout") == "board" and b:
+            # the image is 1080 wide and shown from the top, so image fractions map straight to page pixels
+            x0, y0, x1, y1 = b[0] * 1080, b[1] * 1620, b[2] * 1080, min(b[3] * 1620, 1250)
+            h = y1 - y0
+            liststyle = (f"left:{x0 + 22:.0f}px;top:{y0 + h * 0.16:.0f}px;width:{x1 - x0 - 44:.0f}px;height:{h * 0.80:.0f}px;"
+                         "background:transparent;border:0;box-shadow:none;padding:0")
+        else:
+            liststyle = ""
+        v.update(HEADLINE=esc(t.get("headline")), SUBTEXT=esc(t.get("subtext")), BAGS=bags, LABELS=labels, LISTSTYLE=liststyle)
         return "catalog_shelf", v
     if cat == "catalog":
         items = []
@@ -209,7 +224,7 @@ MEASURE = """(face) => {
   const f = {l: ox + x0 * nw * s, t: oy + face[1] * nh * s, r: ox + x1 * nw * s, b: oy + face[3] * nh * s};
   const fa = Math.max(1, (f.r - f.l) * (f.b - f.t));
   let worst = 0;
-  document.querySelectorAll('h1,.sub,.top,.ben .b,.prices .pill,.bag,.pack,.bub,.card,.chk,.tips,.ban,.body,.annbox,.ribbon,.star,.btn,.bags img,.lab').forEach(el => {
+  document.querySelectorAll('h1,.sub,.top,.ben .b,.prices .pill,.bag,.pack,.bub,.card,.chk,.tips,.ban,.body,.annbox,.ribbon,.star,.btn,.bags img,.lab,.three img,.list table').forEach(el => {
     const e = el.getBoundingClientRect();
     if (!e.width || !e.height) return;
     const w = Math.min(f.r, e.right) - Math.max(f.l, e.left), h = Math.min(f.b, e.bottom) - Math.max(f.t, e.top);
@@ -234,7 +249,7 @@ def variants(post):
         return [(l, m) for m in ("", "mirror") for l in lays]
     if post["category"] in ("meme", "cute"):
         return [(b, m) for m in ("", "mirror") for b in ("", "bubl", "bubt", "bubb")]
-    if post["category"] == "catalog" and post.get("layout") == "shelf":
+    if post["category"] == "catalog" and post.get("layout") in ("shelf", "board"):
         return [("", "")]  # the cat must stay on the left, the title is on the right
     return [("", ""), ("", "mirror")]
 
